@@ -51,4 +51,16 @@ app.post("/api/fields", async (req,res)=>{
     }
 })
 
+app.delete("/api/fields/:id",async(req,res)=>{
+    try {
+        const result = await pool.query("DELETE FROM fields WHERE (id=$1) RETURNING *",[req.params.id])
+        
+        if(result.rowCount==0) res.status(404).json({error: "Field not found"});
+        else res.json({deleted: result.rows[0]})
+        
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+})
+
 app.listen(process.env.PORT)
