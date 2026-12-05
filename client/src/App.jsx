@@ -1,20 +1,15 @@
 import './App.css'
 import { useState, useEffect } from 'react';
 
-
+import { AddFields } from './components/AddFields';
 
 function App() {
   
   const [planets,setPlanets] = useState([]);
 
-  useEffect(()=>{
-      const data = async ()=>{
-      const res = await fetch("http://localhost:4000/api/fields");
-      const res2 = await res.json();
-      setPlanets(res2);
-    }
-    data();
-  },[])
+  const handleAddPlanet = (newPlanet)=>{
+    setPlanets([...planets,newPlanet])
+  }
 
   return (
     <>
@@ -25,6 +20,8 @@ function App() {
           ))
         }
      </div>
+
+     <AddFields addPlanet={handleAddPlanet}></AddFields>
     </>
   )
 }
