@@ -1,0 +1,54 @@
+import express from "express";
+import "dotenv/config"
+import cors from "cors"
+import { pool } from "./db.js";
+
+const app = express();
+app.use(express.json())
+
+pool.query("SELECT NOW()")
+  .then((res) => console.log("Postgres connected:", res.rows[0].now))
+  .catch((err) => console.error("Postgres error:", err));
+
+app.use(cors(
+    {
+        origin: process.env.CLIENT_URL? process.env.CLIENT_URL : "http://localhost:5173",
+        credentials: true
+    }
+))
+
+app.get("/",(req,res)=>res.send("Homepage"))
+
+//making sure express is connected to frontend
+app.get("/api/test",(req,res)=>{
+    res.json([{field:"Frontend",skills: ["HTML","CSS","JS"]}, {field: "Backend", skills: ["node"]}])
+})
+
+
+app.get("/api/fields",async (req,res)=>{
+    try {
+        const result = await pool.query("SELECT * FROM fields ORDER BY created_at ASC")
+        res.json(result.rows);
+    } catch (error) {
+        res.status(error.code).json({error: error.message})
+    }
+})
+
+
+app.post("/api/fields", async (req,res)=>{
+    try {
+        const {name, color} = req.body
+        if(!name) res.status(400).json({error: "Name is required!"})
+
+        const slug = name.toLowerCase().trim().replace(/\s+/g,"-")
+        const result = await pool.query("INSERT INTO fields (slug, name, color) VALUES ($1, $2, $3) RETURNING *",[slug,name.trim(),color || "#38bdf8"])
+
+        res.status(201).json(result.rows[0])
+    } catch (error) {
+        if(error.code=="23505"){
+            res.status(409).json({ error: "C'mon that field already exists, you can be more creative" });
+        }
+    }
+})
+
+app.listen(process.env.PORT)
