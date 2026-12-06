@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 
 import { AddFields } from './components/AddFields';
 import { HandleSkills } from './components/HandleSkills';
-
+import { SolarSystem } from './components/SolarSystem';
 
 function App() {
   
@@ -40,7 +40,7 @@ function App() {
 
   return (
     <>
-     <div className="h-[50vh] w-full bg-amber-800 flex">
+     {/* <div className="h-[50vh] w-full bg-amber-800 flex">
         {
           fields.map((field)=>(
             <div className="bg-amber-600 w-[12%] h-[65%] rounded-2xl ml-[2%] mt-[2%]" key={field.id}>
@@ -55,7 +55,9 @@ function App() {
         }
      </div>
 
-     <AddFields addField={handleAddField}></AddFields>
+     <AddFields addField={handleAddField}></AddFields> */}
+
+      <SolarSystem fields={fields}></SolarSystem>
     </>
   )
 }
