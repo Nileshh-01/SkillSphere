@@ -54,7 +54,7 @@ app.post("/api/fields", async (req,res)=>{
 app.delete("/api/fields/:id",async(req,res)=>{
     try {
         const result = await pool.query("DELETE FROM fields WHERE (id=$1) RETURNING *",[req.params.id])
-        
+
         if(result.rowCount==0) res.status(404).json({error: "Field not found"});
         else res.json({deleted: result.rows[0]})
         
@@ -62,5 +62,40 @@ app.delete("/api/fields/:id",async(req,res)=>{
         res.status(500).json({ error: error.message });
     }
 })
+
+app.get("/api/fields/:fieldId/skills",async(req,res)=>{
+    try {
+        const {fieldId} = req.params;
+        const result = await pool.query("SELECT * FROM skills WHERE field_id=$1 ORDER BY created_at ASC",[fieldId]);
+        res.json(result.rows)
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: error.message });
+    }
+    
+})
+
+app.post("/api/fields/:fieldId/skills", async(req,res)=>{
+    try {
+        const {fieldId} = req.params;
+        const { name } = req.body || {};
+        if(!name) return res.status(400).json({error: "Name is required!"})
+
+        const slug = name.toLowerCase().trim().replace(/\s+/g,"-")
+        const result = await pool.query("INSERT INTO skills (field_id,slug,name) VALUES ($1,$2,$3) RETURNING *",[fieldId, slug, name.trim()]);
+        res.status(201).json(result.rows[0])
+
+    } catch (error) {
+        if(error.code=="23505"){
+            res.status(409).json({ error: "Skill already exists" });
+        }else if(error.code=="23503") {
+            res.status(404).json({ error: "Field not found" });
+        }else{
+            console.error(error);
+            res.status(500).json({ error: "Failed to create skill" });
+            }
+        }  
+})
+
 
 app.listen(process.env.PORT)
