@@ -2,53 +2,60 @@ import './App.css'
 import { useState, useEffect } from 'react';
 
 import { AddFields } from './components/AddFields';
+import { HandleSkills } from './components/HandleSkills';
+
 
 function App() {
   
-  const [planets,setPlanets] = useState([]);
+  const [fields,setfields] = useState([]);
 
   useEffect(()=>{
-    const loadPrevPlanets = async ()=>{
+    const loadPrevfields = async ()=>{
       const data = await fetch("http://localhost:4000/api/fields");
-      const planets = await data.json();
-      setPlanets(planets);
+      const fields = await data.json();
+      setfields(fields);
     }
 
-    loadPrevPlanets()
+    loadPrevfields()
   },[])
 
-  const handleAddPlanet = (newPlanet)=>{
-    setPlanets([...planets,newPlanet])
+  const handleAddField = (newField)=>{
+    setfields([...fields,newField])
   }
 
-  const handleDeletePlanet = async (id)=>{
+  const handleDeletefield = async (id)=>{
     try {
       const result = await fetch(`http://localhost:4000/api/fields/${id}`,{method: "DELETE"});
       if(!result.ok) {
-        console.log("Couldn't delete planet")
+        console.log("Couldn't delete field")
       }else{
-        alert("Planet deleted");
-        setPlanets(planets.filter((planet)=> planet.id!==id));
+        alert("field deleted");
+        setfields(fields.filter((field)=> field.id!==id));
       }
     } catch (error) {
       console.log(error)
     }
   }
 
+
   return (
     <>
      <div className="h-[50vh] w-full bg-amber-800 flex">
         {
-          planets.map((obj)=>(
-            <div className="bg-amber-400 w-[12%] h-[42%] rounded-2xl ml-[2%] mt-[2%]">
-              <p className="p-4">{obj.name}</p>
-              <button onClick={()=>handleDeletePlanet(obj.id)} className="h-[25%] w-[50%] ml-[8%] mt-[20%] cursor-pointer bg-gray-200 rounded-[20%]">Delete field</button>
+          fields.map((field)=>(
+            <div className="bg-amber-600 w-[12%] h-[65%] rounded-2xl ml-[2%] mt-[2%]" key={field.id}>
+              <div className="bg-amber-400 h-[60%] mb-[-2%] rounded-2xl" >
+                <p className="p-4">{field.name}</p>
+                <button onClick={()=>handleDeletefield(field.id)} className="h-[5vh] w-[50%] ml-[3%]  cursor-pointer bg-gray-200 rounded-2xl">Delete field</button>
+              </div>
+              <HandleSkills fieldId={field.id}></HandleSkills>
             </div>
+            
           ))
         }
      </div>
 
-     <AddFields addPlanet={handleAddPlanet}></AddFields>
+     <AddFields addField={handleAddField}></AddFields>
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from "react"
 
-export const AddFields = ({addPlanet})=>{
+
+export const AddFields = ({addField})=>{
     const [name,setName] = useState("");
     const [color,setColor] = useState("#38bdf8");
 
@@ -15,19 +16,19 @@ export const AddFields = ({addPlanet})=>{
             });
             const data = await result.json();
             if(result.ok){
-                addPlanet(data)
+                addField(data)
                 setName("")
             }else{
                 console.log("error creating the planet")
             }
         } catch (error) {
-            console.log("Error sending request to backend")
+            console.log("Error sending request to backend",error)
         }
     }
     return(
         <div>
             <form onSubmit={createField} id="form" className="flex flex-col bg-gray-300 w-[20vw] mt-2 ml-2 rounded-2xl">
-                <input type="text" onChange={(e)=>setName(e.target.value)} id="name" placeholder="Name of the field" className="text-black border-2 border-black p-2 m-4"/>
+                <input type="text" value={name} onChange={(e)=>setName(e.target.value)} id="name" placeholder="Name of the field" className="text-black border-2 border-black p-2 m-4"/>
                 <input type="text" onChange={(e)=>setColor(e.target.value)}  id="color" placeholder="Color" className="text-black border-2 border-black p-2 m-4"/>
                 <button id="createFieldBtn" className="text-black border-2 border-black p-2 m-4">Create the field!</button>
             </form>
