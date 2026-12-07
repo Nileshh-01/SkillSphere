@@ -18,25 +18,36 @@ export const SolarSystem = ({ fields, onSunClick, onPlanetClick })=>{
             {/* planets */}
             {
                 fields.map((planet,idx)=>{
-                    const radius = 120 + idx*70;
-                    const angle = (idx * 137.5) % 360;  //golden angle
+                    const tilt = 0.45;
+                    const radX = 140 + idx * 90;
+                    const radY = radX * tilt;
+
+                    const degAngle = (35 + idx * 137.5) % 360;  //golden angle
+                    const angle = Math.PI * degAngle / 180;
+
+                    const x = radX * Math.cos(angle);
+                    const y = radY * Math.sin(angle)
+                    const depth = Math.sin(angle); // -1 (back) to +1 (front)
+                    const depthScale = 0.95 + (depth + 1) * 0.23;
+                    const zIndex = depth > 0 ? 20 : 5;
+
                     const color = planet.color || "#38bdf8";
 
                     return(
                         
-                        <div key={planet.id}>
+                        <div key={planet.id} className="contents">
                             <div
-                                className="absolute rounded-full border border-white/10 pointer-events-none"
+                                className="absolute rounded-[50%] border border-white/10 pointer-events-none"
                                 style={{
-                                    width: `${radius * 2}px`,
-                                    height: `${radius * 2}px`,
+                                    width: `${radX * 2}px`,
+                                    height: `${radY * 2}px`,
                                 }}
                             ></div>
                             <button 
-                                onClick={onPlanetClick}
-                                className="absolute z-10 flex flex-col items-center cursor-pointer group text-white"
+                                onClick={()=>onPlanetClick(planet)}
+                                className="absolute flex flex-col items-center cursor-pointer group text-white"
                                 style={{
-                                    transform: `rotate(${angle}deg) translateX(${radius}px) rotate(-${angle}deg)`
+                                    zIndex,transform: `translate(${x}px,${y}px) scale(${depthScale})`
                                 }}
                             >
                                 <div
@@ -46,7 +57,7 @@ export const SolarSystem = ({ fields, onSunClick, onPlanetClick })=>{
                                     boxShadow: `0 0 20px ${color}66`,
                                     }}
                                 />
-                                <span className="mt-2 text-xs text-slate-200 tracking-wide whitespace-nowrap">
+                                <span className="absolute top-full mt-2 text-xs text-slate-200 tracking-wide whitespace-nowrap">
                                     {planet.name}
                                 </span>
                             </button>
