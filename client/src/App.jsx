@@ -8,6 +8,9 @@ import { SolarSystem } from './components/SolarSystem';
 function App() {
   
   const [fields,setfields] = useState([]);
+  const [showAddField,setShowAddField] = useState(false);
+  const [selectedField,setSelectedField] = useState(null);
+  
 
   useEffect(()=>{
     const loadPrevfields = async ()=>{
@@ -20,7 +23,8 @@ function App() {
   },[])
 
   const handleAddField = (newField)=>{
-    setfields([...fields,newField])
+    setfields([...fields,newField]);
+    setShowAddField(false);
   }
 
   const handleDeletefield = async (id)=>{
@@ -31,6 +35,7 @@ function App() {
       }else{
         alert("field deleted");
         setfields(fields.filter((field)=> field.id!==id));
+        setSelectedField(null);
       }
     } catch (error) {
       console.log(error)
@@ -40,24 +45,33 @@ function App() {
 
   return (
     <>
-     {/* <div className="h-[50vh] w-full bg-amber-800 flex">
-        {
-          fields.map((field)=>(
-            <div className="bg-amber-600 w-[12%] h-[65%] rounded-2xl ml-[2%] mt-[2%]" key={field.id}>
-              <div className="bg-amber-400 h-[60%] mb-[-2%] rounded-2xl" >
-                <p className="p-4">{field.name}</p>
-                <button onClick={()=>handleDeletefield(field.id)} className="h-[5vh] w-[50%] ml-[3%]  cursor-pointer bg-gray-200 rounded-2xl">Delete field</button>
-              </div>
-              <HandleSkills fieldId={field.id}></HandleSkills>
+      <SolarSystem 
+        fields={fields} 
+        onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
+        onSunClick={()=>{setSelectedField(null); setShowAddField(true);}}>
+      </SolarSystem>
+
+      {
+        showAddField && (
+          <div onClick={() => setShowAddField(false)}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-center justify-center"
+          >
+            <div onClick={(e) => e.stopPropagation()}
+              className="relative bg-transparent border border-white/15 rounded-2xl p-6 w-full max-w-md text-white shadow-2xl"
+            >
+              <button onClick={() => setShowAddField(false)}
+                className="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+              <h2 className="text-lg font-semibold mb-4">Create New Field</h2>
+              <AddFields addField={handleAddField} />
             </div>
-            
-          ))
-        }
-     </div>
+          </div>
+        )
+      }
 
-     <AddFields addField={handleAddField}></AddFields> */}
-
-      <SolarSystem fields={fields}></SolarSystem>
+      
     </>
   )
 }

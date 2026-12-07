@@ -27,10 +27,10 @@ export const AddFields = ({addField})=>{
     }
     return(
         <div>
-            <form onSubmit={createField} id="form" className="flex flex-col bg-gray-300 w-[20vw] mt-2 ml-2 rounded-2xl">
-                <input type="text" value={name} onChange={(e)=>setName(e.target.value)} id="name" placeholder="Name of the field" className="text-black border-2 border-black p-2 m-4"/>
-                <input type="text" onChange={(e)=>setColor(e.target.value)}  id="color" placeholder="Color" className="text-black border-2 border-black p-2 m-4"/>
-                <button id="createFieldBtn" className="text-black border-2 border-black p-2 m-4">Create the field!</button>
+            <form onSubmit={createField} id="form" className="flex flex-col bg-transparent w-[20vw] mt-2 ml-2 rounded-2xl">
+                <input type="text" value={name} onChange={(e)=>setName(e.target.value)} id="name" placeholder="Name of the field" className="text-white border-[0.07vw] rounded-xl border-white/15 p-2 m-4"/>
+                <input type="text" onChange={(e)=>setColor(e.target.value)}  id="color" placeholder="Color" className="text-white border-[0.07vw] rounded-xl border-white/15 p-2 m-4"/>
+                <button id="createFieldBtn" className="text-white border-[0.07vw] rounded-xl bg-red-900/20 cursor-pointer border-white/15 p-2 m-4">Create the field!</button>
             </form>
         </div>
     )
