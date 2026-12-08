@@ -1,4 +1,28 @@
+import { useState, useRef, useEffect } from "react";
+
 export const SolarSystem = ({ fields, onSunClick, onPlanetClick })=>{
+    const [time, setTime] = useState(0);
+    const isPausedRef = useRef(false);
+
+    useEffect(() => {
+        let animationId;
+        let lastFrame = performance.now();
+
+        const animate = (now) => {
+            const dt = Math.min((now - lastFrame) / 1000, 0.1);
+            lastFrame = now;
+
+            if (!isPausedRef.current) {
+                setTime((prev) => prev + dt);
+            }
+
+            animationId = requestAnimationFrame(animate);
+        };
+
+        animationId = requestAnimationFrame(animate);
+        return () => cancelAnimationFrame(animationId); // cleanup 
+    }, []);
+
     return(
         <div className="relative h-screen w-screen bg-[#060913] flex items-center justify-center">
             {/* sun */}
@@ -22,8 +46,9 @@ export const SolarSystem = ({ fields, onSunClick, onPlanetClick })=>{
                     const radX = 140 + idx * 90;
                     const radY = radX * tilt;
 
-                    const degAngle = (35 + idx * 137.5) % 360;  //golden angle
-                    const angle = Math.PI * degAngle / 180;
+                    const speed = 12 / (1 + idx * 0.45); // degrees per second (inner faster, outer slower)
+                    const degAngle = (35 + idx * 137.5 + time * speed) % 360;
+                    const angle = (Math.PI * degAngle) / 180;
 
                     const x = radX * Math.cos(angle);
                     const y = radY * Math.sin(angle)
