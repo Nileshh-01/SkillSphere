@@ -32,8 +32,10 @@ export const HandlePlanets = ({ planet, idx, time, onPlanetClick, onPauseChange 
 
     const color = planet.color || "#38bdf8";
 
-    const radXMoons = 40 + idx*90;
-    const radYMoons = 20 + idx* 40;
+    // const radXMoons = 40 + idx*20;
+    // const radYMoons = 20 + idx*7;
+    const radXMoons = 48;
+    const radYMoons = 17;
     const moonSpeed = 25;
 
     return(
@@ -99,18 +101,17 @@ export const HandlePlanets = ({ planet, idx, time, onPlanetClick, onPauseChange 
                         const moonZIdx = moonDepth > 0 ? 21 : 4;
                         
                         return(
-                            <div key={moon.id}>
                                 <div className="absolute flex justify-center w-3 h-3 rounded-full bg-slate-200 cursor-pointer" 
                                     style={{
                                         moonZIdx,
                                         transform: `translate(${xMoon}px,${yMoon}px) scale(${moonScale})`,
                                         boxShadow: `0 0 12px ${color}`
                                     }}
-                                    onClick={()=>onPlanetClick(planet)}>
+                                    onClick={()=>onPlanetClick(planet)}
+                                    key={moon.id}>
                                     <div className="text-white text-xs mt-3">{moon.name}</div>
                                     
                                 </div>
-                            </div>
                         )
                     })
                 }
