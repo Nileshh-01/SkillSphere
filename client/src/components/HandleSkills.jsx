@@ -47,7 +47,8 @@ export const HandleSkills = ({ fieldId })=>{
                 <button className="rounded-2xl mt-[2%] w-[50%] h-[6vh] bg-blue-400">Add skill</button>
             </form>
 
-            <ul className="m-[3%] p-[3%] rounded-2xl bg-linear-165 from-blue-400 from-10% to-blue-900 to-95% border-2 border-blue-300/20">
+            <ul 
+                className="m-[3%] p-[3%] rounded-2xl bg-linear-165 from-blue-400 from-10% to-blue-900 to-95% border-2     border-blue-300/20">
                 <h2 className="text-[4vh] font-bold">SKILLS</h2>
                 {
                     skills.map((skill) => (
