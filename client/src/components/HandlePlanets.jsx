@@ -34,8 +34,8 @@ export const HandlePlanets = ({ planet, idx, time, onPlanetClick, onPauseChange 
 
     // const radXMoons = 40 + idx*20;
     // const radYMoons = 20 + idx*7;
-    const radXMoons = 48;
-    const radYMoons = 17;
+    const radXMoons = 48 * skills.length;
+    const radYMoons = 17 * skills.length;
     const moonSpeed = 25;
 
     return(
@@ -67,6 +67,9 @@ export const HandlePlanets = ({ planet, idx, time, onPlanetClick, onPauseChange 
                     <div
                         className="w-12 h-12 rounded-full transition-transform duration-200 group-hover:scale-125"
                         style={{
+                        width: `${Math.min(skills.length ? 20+ skills.length * 15 : 22 , 70)}px`,
+                        height: `${Math.min(skills.length ? 20+ skills.length * 15 : 22 , 70)}px`,
+                        // height: `${skills.length ? 20+ skills.length * 15 : 22}px`,
                         background: `radial-gradient(circle at 30% 30%, #ffffff66, ${color} 55%, #000000aa 100%)`,
                         boxShadow: `0 0 20px ${color}66`,
                         }}
@@ -109,7 +112,7 @@ export const HandlePlanets = ({ planet, idx, time, onPlanetClick, onPauseChange 
                                     }}
                                     onClick={()=>onPlanetClick(planet)}
                                     key={moon.id}>
-                                    <div className="text-white text-xs mt-3">{moon.name}</div>
+                                    <div className="text-white text-[0.6vw] mt-3">{moon.name}</div>
                                     
                                 </div>
                         )

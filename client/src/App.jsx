@@ -42,7 +42,8 @@ function App() {
     }
   }
 
-
+  const planetAccent = selectedField?.color || "#38bdf8";
+  
   return (
     <>
       <SolarSystem 
@@ -72,19 +73,69 @@ function App() {
       }
 
       {selectedField && (
-        <div className="fixed h-screen w-[30vw] right-0 top-0 z-40 text-white bg-slate-950/80 backdrop-blur-md border border-white/10">
-          <div className="flex m-[2%] p-[2%] rounded-2xl bg-blue-800/20 bg-linear-165 from-blue-400 to-blue-900 border-2 border-blue-300/20 ">
-            <h2 className="text-[3vw] font-stretch-75% font-bold relative left-[2%] text-white/80">{selectedField.name}</h2>
-            <button onClick={()=>setSelectedField(null) } className="absolute right-[10%] top-[5%] cursor-pointer">✕</button>
+      <aside
+        className="fixed top-3 right-3 bottom-3 left-3 sm:left-auto sm:w-[370px] z-40 flex flex-col overflow-hidden rounded-3xl bg-[#090d1a]/82 backdrop-blur-2xl border border-white/[0.09] text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
+      >
+        {/* Dynamic nebula glow tinted to the clicked planet's color */}
+        <div
+          className="pointer-events-none absolute -top-20 -right-12 h-56 w-56 rounded-full blur-3xl opacity-40"
+          style={{
+            background: `radial-gradient(circle, ${planetAccent}, transparent 70%)`,
+          }}
+        />
+        {/* Dynamic hairline highlight along the top rim */}
+        <div
+          className="h-px w-full shrink-0"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${planetAccent}, transparent)`,
+          }}
+        />
+
+        {/* Header */}
+        <div className="relative shrink-0 flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-white/[0.07]">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className="w-9 h-9 rounded-full shrink-0 ring-1 ring-white/20"
+              style={{
+                background: `radial-gradient(circle at 30% 30%, #ffffff88, ${planetAccent} 55%, #000000cc 100%)`,
+                boxShadow: `0 0 18px color-mix(in srgb, ${planetAccent} 55%, transparent)`,
+              }}
+            />
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-slate-400">
+                Orbital Sector
+              </p>
+              <h2 className="text-xl font-semibold tracking-tight text-white truncate">
+                {selectedField.name}
+              </h2>
+            </div>
           </div>
 
-          <HandleSkills fieldId={selectedField.id}></HandleSkills>
-
-          <div className="flex justify-center">
-            <button onClick={()=> handleDeletefield(selectedField.id)} className="absolute bottom-[2%] m-[0%] h-[7%] w-[90%] cursor-pointer rounded-2xl bg-linear-165 from-blue-400 to-blue-900 border-2 border-blue-300/20">Delete planet</button>
-          </div>
+          <button
+            onClick={() => setSelectedField(null)}
+            aria-label="Close panel"
+            className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-white/[0.05] text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
-      )}
+
+        {/* Scrollable Body */}
+        <div className="relative flex-1 min-h-0 overflow-y-auto px-6 py-5">
+          <HandleSkills fieldId={selectedField.id} accent={planetAccent} />
+        </div>
+
+        {/* Footer — Subtle Rose Danger Zone */}
+        <div className="relative shrink-0 px-6 py-4 border-t border-white/[0.07] bg-black/25">
+          <button
+            onClick={() => handleDeletefield(selectedField.id)}
+            className="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-rose-300/90 bg-rose-500/[0.08] hover:bg-rose-500/20 border border-rose-400/20 hover:border-rose-400/40 transition-all cursor-pointer"
+          >
+            Delete {selectedField.name}
+          </button>
+        </div>
+      </aside>
+    )}
     </>
   )
 }

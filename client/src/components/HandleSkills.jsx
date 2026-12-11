@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-export const HandleSkills = ({ fieldId })=>{
+export const HandleSkills = ({ fieldId, accent = "#38bdf8" })=>{
     const [skills, setSkills] = useState([]);
     const [name, setName] = useState("");
 
@@ -38,24 +38,87 @@ export const HandleSkills = ({ fieldId })=>{
             console.log("Error sending request to backend", error);
         }
     }
-    return(
-        <div>
-            <form onSubmit={addSkill} className=" p-[2%] rounded-2xl m-[3%] bg-linear-165 from-blue-400 from-10% to-blue-900 to-95% border-2 border-blue-300/20">
-                <h2 className="text-[3.4vh] font-semibold mb-[2%] mt-[2%]">Got a new skill!?</h2>
-                <input type="text" value={name} onChange={(e)=>{setName(e.target.value)}} placeholder="New skill" 
-                    className="rounded-xl p-2 text-[1vw] bg-linear-170 from-[#70b5b5] to-green-800 w-[90%]"/>
-                <button className="rounded-2xl mt-[2%] w-[50%] h-[6vh] bg-blue-400">Add skill</button>
-            </form>
+    
+    return (
+  <div className="flex flex-col gap-6">
 
-            <ul 
-                className="m-[3%] p-[3%] rounded-2xl bg-linear-165 from-blue-400 from-10% to-blue-900 to-95% border-2     border-blue-300/20">
-                <h2 className="text-[4vh] font-bold">SKILLS</h2>
-                {
-                    skills.map((skill) => (
-                        <li key={skill.id} className="text-[2vh]">• {skill.name}</li>
-                    ))
-                }
-            </ul>
+    <form onSubmit={addSkill} className="space-y-2.5">
+      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+        Add Skill
+      </label>
+
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setSkills(e.target.value)}
+          placeholder="e.g. TypeScript, Tailwind..."
+          className="flex-1 min-w-0 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-white/30 focus:bg-white/[0.07] transition-colors"
+        />
+
+        <button
+          type="submit"
+          className="shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-950 transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+          style={{
+            backgroundColor: accent,
+            boxShadow: `0 0 18px color-mix(in srgb, ${accent} 35%, transparent)`,
+          }}
+        >
+          Add
+        </button>
+      </div>
+    </form>
+
+    {/*divider */}
+    <div className="h-px bg-white/[0.07]" />
+
+    {/* skills List */}
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+          Orbiting Skills
+        </h3>
+        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/[0.06] text-slate-300 border border-white/[0.08]">
+          {skills.length}
+        </span>
+      </div>
+
+      {skills.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-8 text-center">
+          <p className="text-sm text-slate-400">No moons in orbit yet</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Add your first skill above to launch one.
+          </p>
         </div>
-    )
+      ) : (
+        <ul className="space-y-2">
+          {skills.map((skill) => (
+            <li
+              key={skill.id}
+              className="group flex items-center justify-between gap-3 rounded-xl bg-white/[0.035] hover:bg-white/[0.07] border border-white/[0.07] hover:border-white/15 px-3.5 py-2.5 transition-all"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                {/* glowing moon */}
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: accent,
+                    boxShadow: `0 0 8px ${accent}`,
+                  }}
+                />
+                <span className="text-sm font-medium text-slate-100 truncate">
+                  {skill.name}
+                </span>
+              </div>
+
+              <span className="text-[10px] uppercase tracking-wider text-slate-500 group-hover:text-slate-300 transition-colors">
+                Active
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
+);
 }
