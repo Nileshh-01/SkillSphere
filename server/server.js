@@ -66,7 +66,11 @@ app.delete("/api/fields/:id",async(req,res)=>{
 app.get("/api/fields/:fieldId/skills",async(req,res)=>{
     try {
         const {fieldId} = req.params;
-        const result = await pool.query("SELECT * FROM skills WHERE field_id=$1 ORDER BY created_at ASC",[fieldId]);
+        const result = await pool.query(`SELECT s.*, MAX(a.practiced_at) AS last_practiced_at, COUNT(a.id)::int AS practice_count
+            FROM skills s LEFT JOIN activities a ON a.skill_id = s.id
+            WHERE s.field_id = $1
+            GROUP BY s.id
+            ORDER BY s.id ASC`,[fieldId]);
         res.json(result.rows)
     } catch (error) {
         console.error(error);
@@ -96,6 +100,25 @@ app.post("/api/fields/:fieldId/skills", async(req,res)=>{
             }
         }  
 })
+
+
+app.post("/api/skills/:skillId/activities", async (req, res) => {
+  const { skillId } = req.params;
+  const { note = null } = req.body || {};
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO activities (skill_id, note)
+       VALUES ($1, $2)
+       RETURNING *`,
+      [skillId, note]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to log practice" });
+  }
+});
 
 
 app.listen(process.env.PORT)
