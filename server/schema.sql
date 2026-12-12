@@ -15,5 +15,14 @@ CREATE TABLE IF NOT EXISTS skills(
     last_practiced_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(field_id,slug)
-)
+);
+
+CREATE TABLE IF NOT EXISTS activities(
+    id SERIAL PRIMARY KEY,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    practiced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    note TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_activities_skill_id ON activities(skill_id);
 

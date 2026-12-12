@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-export const HandlePlanets = ({ planet, idx, time, onPlanetClick, onPauseChange })=>{
+export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange })=>{
 
     const [skills,setSkills]  = useState([]);
     useEffect(()=>{

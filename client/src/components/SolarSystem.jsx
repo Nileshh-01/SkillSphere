@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { HandlePlanets } from "./HandlePlanets.jsx";
+import { Planets } from "./Planets.jsx";
 
 export const SolarSystem = ({ fields, onSunClick, onPlanetClick })=>{
     const [time, setTime] = useState(0);
@@ -43,9 +43,9 @@ export const SolarSystem = ({ fields, onSunClick, onPlanetClick })=>{
             {/* planets */}
             {
                 fields.map((planet,idx)=>(
-                    <HandlePlanets key={planet.id}
+                    <Planets key={planet.id}
                         planet={planet} idx={idx} time={time} onPlanetClick={onPlanetClick} onPauseChange={(paused)=>{isPausedRef.current = paused}}
-                    ></HandlePlanets>
+                    ></Planets>
                 ))
             }
 
