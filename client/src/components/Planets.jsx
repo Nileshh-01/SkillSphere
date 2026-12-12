@@ -15,7 +15,7 @@ export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange, skill
             }
         }
         getSkills();
-    },[planet.id]);
+    },[planet.id, skillsVersion]);
 
     const tilt = 0.45;
     const radX = 140 + idx * 90;
