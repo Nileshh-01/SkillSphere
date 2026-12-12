@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
+import { getSkillStatus } from "../utils/dormancy.js";
 
-export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange })=>{
+export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange, skillsVersion })=>{
 
     const [skills,setSkills]  = useState([]);
     useEffect(()=>{
@@ -102,17 +103,23 @@ export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange })=>{
                         const moonDepth = Math.sin(angleMoon);
                         const moonScale = 0.8 + (moonDepth + 1) * 0.2;
                         const moonZIdx = moonDepth > 0 ? 21 : 4;
+
+                        const status = getSkillStatus(moon.last_practiced_at);
+
+                        const moonBg = status.state === "active" ? "bg-white" : status.state === "dormant" ? "bg-slate-600 opacity-45": "bg-slate-300 opacity-75";
+                        const moonGlow = status.state === "active"  ? `0 0 14px ${color}, 0 0 4px #ffffff` : status.state === "unlogged" ? `0 0 6px ${color}66` : "none";
                         
                         return(
-                                <div className="absolute flex justify-center w-3 h-3 rounded-full bg-slate-200 cursor-pointer" 
+                                <div className={`absolute flex justify-center w-3 h-3 rounded-full ${moonBg} cursor-pointer`} 
                                     style={{
                                         moonZIdx,
                                         transform: `translate(${xMoon}px,${yMoon}px) scale(${moonScale})`,
-                                        boxShadow: `0 0 12px ${color}`
+                                        // boxShadow: `0 0 12px ${color}`,
+                                        boxShadow: moonGlow,
                                     }}
                                     onClick={()=>onPlanetClick(planet)}
                                     key={moon.id}>
-                                    <div className="text-white text-[0.6vw] mt-3">{moon.name}</div>
+                                    <div className={`text-white mt-3 ${status.isDormant ? "text-slate-500" : "text-white"} text-[0.9vh]`}>{moon.name}</div>
                                     
                                 </div>
                         )

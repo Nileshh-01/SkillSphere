@@ -10,6 +10,9 @@ function App() {
   const [fields,setfields] = useState([]);
   const [showAddField,setShowAddField] = useState(false);
   const [selectedField,setSelectedField] = useState(null);
+  const [skillsVersion, setSkillsVersion] = useState(0);
+
+  const refreshSkills = () => setSkillsVersion((v) => v + 1);
   
 
   useEffect(()=>{
@@ -49,7 +52,8 @@ function App() {
       <SolarSystem 
         fields={fields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
-        onSunClick={()=>{setSelectedField(null); setShowAddField(true);}}>
+        onSunClick={()=>{setSelectedField(null); setShowAddField(true);}}
+        skillsVersion={skillsVersion}>
       </SolarSystem>
 
       {
@@ -76,14 +80,14 @@ function App() {
       <aside
         className="fixed top-3 right-3 bottom-3 left-3 sm:left-auto sm:w-[370px] z-40 flex flex-col overflow-hidden rounded-3xl bg-[#090d1a]/82 backdrop-blur-2xl border border-white/[0.09] text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
       >
-        {/* Dynamic nebula glow tinted to the clicked planet's color */}
+        {/* glow tinted to the clicked planet's color */}
         <div
           className="pointer-events-none absolute -top-20 -right-12 h-56 w-56 rounded-full blur-3xl opacity-40"
           style={{
             background: `radial-gradient(circle, ${planetAccent}, transparent 70%)`,
           }}
         />
-        {/* Dynamic hairline highlight along the top rim */}
+        {/* highlight along the top  */}
         <div
           className="h-px w-full shrink-0"
           style={{
@@ -125,7 +129,7 @@ function App() {
           <HandleSkills fieldId={selectedField.id} accent={planetAccent} />
         </div>
 
-        {/* Footer — Subtle Rose Danger Zone */}
+        
         <div className="relative shrink-0 px-6 py-4 border-t border-white/[0.07] bg-black/25">
           <button
             onClick={() => handleDeletefield(selectedField.id)}
