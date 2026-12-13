@@ -16,7 +16,7 @@ export const getSkillStatus = (lastPracticeAt)=>{
     const label = (daysAgo==0 ? "Today" : (daysAgo==1 ? "Yesterday" : `${daysAgo}d ago`));
 
     return{
-        state: isDormant? "Dormant" : "Active",
+        state: isDormant? "dormant" : "active",
         daysAgo,
         label,
         isDormant

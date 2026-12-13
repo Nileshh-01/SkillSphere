@@ -68,14 +68,14 @@ export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange, skill
                     <div
                         className="w-12 h-12 rounded-full transition-transform duration-200 group-hover:scale-125"
                         style={{
-                        width: `${Math.min(skills.length ? 20+ skills.length * 15 : 22 , 70)}px`,
-                        height: `${Math.min(skills.length ? 20+ skills.length * 15 : 22 , 70)}px`,
+                        width: `${Math.min(skills.length ? 20+ skills.length * 10 : 22 , 70)}px`,
+                        height: `${Math.min(skills.length ? 20+ skills.length * 10 : 22 , 70)}px`,
                         // height: `${skills.length ? 20+ skills.length * 15 : 22}px`,
                         background: `radial-gradient(circle at 30% 30%, #ffffff66, ${color} 55%, #000000aa 100%)`,
                         boxShadow: `0 0 20px ${color}66`,
                         }}
                     />
-                    <span className="absolute top-full mt-2 text-xs text-slate-200 tracking-wide whitespace-nowrap">
+                    <span className="absolute top-full mt-2 text-[13px] text-slate-200 tracking-wide whitespace-nowrap">
                         {planet.name}
                     </span>
 
@@ -111,26 +111,22 @@ export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange, skill
                         
                         const isDormant = status.isDormant;
                         const isActive = (status.state === "active");
+
+                        const freshness = isActive && status.daysAgo !== null ? Math.max(0.35, 1 - status.daysAgo / 30) : 1;
                         return (
                             <div
                                 key={moon.id}
                                 className={`absolute flex items-center justify-center rounded-full cursor-pointer transition-[background-color,border-color,box-shadow,opacity] duration-300 
                                 ${
-                                isDormant
-                                    ? "w-3 h-3 bg-[#090d1a] border-[1.5px] border-amber-400/80"
-                                    : isActive
-                                    ? "w-3 h-3 bg-white"
-                                    : "w-2.5 h-2.5 bg-slate-400/70"
+                                isDormant ? "w-3 h-3 bg-[#090d1a] border-[1.5px] border-amber-400/80" : isActive ? "w-3 h-3 bg-white" : "w-2.5 h-2.5 bg-slate-400/70"
                                 }`}
                                 style={{
-                                zIndex: moonZIdx,
-                                transform: `translate(${xMoon}px, ${yMoon}px) scale(${moonScale})`,
-                                boxShadow: isDormant
-                                    ? "0 0 10px rgba(251, 191, 36, 0.45)"
-                                    : isActive
-                                    ? `0 0 14px ${color}, 0 0 5px #ffffff`
-                                    : "none",
-                                }}
+                                    zIndex: moonZIdx,
+                                    transform: `translate(${xMoon}px, ${yMoon}px) scale(${moonScale})`,
+                                    opacity: isActive ? freshness : 1,
+                                    background: isActive ? `radial-gradient(circle at 35% 35%, #ffffff, ${color} 80%)` : undefined,
+                                    boxShadow: isDormant ? "0 0 10px rgba(251, 191, 36, 0.45)" : isActive ? `0 0 ${Math.round(16 * freshness)}px ${color}, 0 0 4px #ffffff`: "none",
+                                    }}
                                 onClick={() => onPlanetClick(planet)}
                             >
                                 {/* Faint pulse on dormant moons */}
@@ -139,13 +135,8 @@ export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange, skill
                                 )}
 
                                 <span
-                                className={`absolute top-full mt-1 text-[10px] whitespace-nowrap pointer-events-none 
-                                    ${
-                                    isDormant
-                                    ? "text-amber-300/85"
-                                    : isActive
-                                        ? "text-white font-medium"
-                                        : "text-slate-400"
+                                className={`absolute top-full mt-1 text-[6px] whitespace-nowrap pointer-events-none 
+                                    ${ isDormant ? "text-amber-300/85" : isActive ? "text-white font-medium" : "text-slate-400"
                                 }`}
                                 >
                                 {moon.name}

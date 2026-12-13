@@ -216,7 +216,7 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
           </button>
         </div>
 
-        {/* 30-day energy/decay bar along the bottom edge */}
+        {/* 30-day bar at the bottom */}
         <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
           <div
             className="h-full rounded-full transition-all duration-500"
