@@ -1,9 +1,20 @@
+CREATE TABLE IF NOT EXISTS systems(
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    goal TEXT DEFAULT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
 CREATE TABLE IF NOT EXISTS fields(
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    slug TEXT UNIQUE NOT NULL,
+    system_id UUID REFERENCES systems(id) ON DELETE CASCADE,
+    slug TEXT NOT NULL,
     name TEXT NOT NULL,
     color TEXT NOT NULL DEFAULT '#38bdf8',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(slug, system_id)
 );
 
 
@@ -24,5 +35,6 @@ CREATE TABLE IF NOT EXISTS activities(
     note TEXT
 );
 
+CREATE INDEX IF NOT EXISTS idx_fields_system_id ON fields(system_id);
 CREATE INDEX IF NOT EXISTS idx_activities_skill_id ON activities(skill_id);
 
