@@ -109,20 +109,49 @@ export const Planets = ({ planet, idx, time, onPlanetClick, onPauseChange, skill
                         const moonBg = status.state === "active" ? "bg-white" : status.state === "dormant" ? "bg-slate-600 opacity-45": "bg-slate-300 opacity-75";
                         const moonGlow = status.state === "active"  ? `0 0 14px ${color}, 0 0 4px #ffffff` : status.state === "unlogged" ? `0 0 6px ${color}66` : "none";
                         
-                        return(
-                                <div className={`absolute flex justify-center w-3 h-3 rounded-full ${moonBg} cursor-pointer`} 
-                                    style={{
-                                        moonZIdx,
-                                        transform: `translate(${xMoon}px,${yMoon}px) scale(${moonScale})`,
-                                        // boxShadow: `0 0 12px ${color}`,
-                                        boxShadow: moonGlow,
-                                    }}
-                                    onClick={()=>onPlanetClick(planet)}
-                                    key={moon.id}>
-                                    <div className={`text-white mt-3 ${status.isDormant ? "text-slate-500" : "text-white"} text-[0.9vh]`}>{moon.name}</div>
-                                    
-                                </div>
-                        )
+                        const isDormant = status.isDormant;
+                        const isActive = (status.state === "active");
+                        return (
+                            <div
+                                key={moon.id}
+                                className={`absolute flex items-center justify-center rounded-full cursor-pointer transition-[background-color,border-color,box-shadow,opacity] duration-300 
+                                ${
+                                isDormant
+                                    ? "w-3 h-3 bg-[#090d1a] border-[1.5px] border-amber-400/80"
+                                    : isActive
+                                    ? "w-3 h-3 bg-white"
+                                    : "w-2.5 h-2.5 bg-slate-400/70"
+                                }`}
+                                style={{
+                                zIndex: moonZIdx,
+                                transform: `translate(${xMoon}px, ${yMoon}px) scale(${moonScale})`,
+                                boxShadow: isDormant
+                                    ? "0 0 10px rgba(251, 191, 36, 0.45)"
+                                    : isActive
+                                    ? `0 0 14px ${color}, 0 0 5px #ffffff`
+                                    : "none",
+                                }}
+                                onClick={() => onPlanetClick(planet)}
+                            >
+                                {/* Faint pulse on dormant moons */}
+                                {isDormant && (
+                                <span className="pointer-events-none absolute -inset-1 rounded-full border border-dashed border-amber-400/50 animate-pulse" />
+                                )}
+
+                                <span
+                                className={`absolute top-full mt-1 text-[10px] whitespace-nowrap pointer-events-none 
+                                    ${
+                                    isDormant
+                                    ? "text-amber-300/85"
+                                    : isActive
+                                        ? "text-white font-medium"
+                                        : "text-slate-400"
+                                }`}
+                                >
+                                {moon.name}
+                                </span>
+                            </div>
+                            );
                     })
                 }
 
