@@ -7,6 +7,10 @@ export const AddFields = ({ addField, systemId })=>{
 
     const createField = async (e)=>{
         e.preventDefault();
+        if(!name || !systemId){
+            console.log("Add name and select a system.")
+            return;
+        }
 
         try {
             const result = await fetch(`http://localhost:4000/api/systems/${systemId}/fields`,{
@@ -31,7 +35,7 @@ export const AddFields = ({ addField, systemId })=>{
                 <input type="text" value={name} onChange={(e)=>setName(e.target.value)} id="name" placeholder="Name of the field" className="text-white border-[0.07vw] rounded-xl border-white/15 p-2 m-4"/>
                 <div className="p-2 m-4 border-[0.07vw] rounded-xl border-white/15">
                     <label htmlFor="color" className="text-white/50">Color</label>
-                    <input type="color" onChange={(e)=>setColor(e.target.value)}  id="color" placeholder="Color" className="text-white border-[0.3vw] rounded-xl border-white/15 ml-4" style={{border: `${color}`}}/>
+                    <input type="color" value={color} onChange={(e)=>setColor(e.target.value)}  id="color" placeholder="Color" className="text-white border-[0.3vw] rounded-xl border-white/15 ml-4" style={{border: `${color}`}}/>
                 </div>
                 <button id="createFieldBtn" className="text-white border-[0.07vw] rounded-xl bg-red-900/20 cursor-pointer border-white/15 p-2 m-4">Create the field!</button>
             </form>

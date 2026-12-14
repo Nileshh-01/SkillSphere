@@ -1,9 +1,11 @@
 import './App.css'
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 
 import { AddFields } from './components/AddFields';
 import { HandleSkills } from './components/HandleSkills';
 import { SolarSystem } from './components/SolarSystem';
+import { SystemSwitcher } from './components/SystemSwitcher';
+
 
 function App() {
   
@@ -13,9 +15,36 @@ function App() {
   const [skillsVersion, setSkillsVersion] = useState(0);
   const [systems, setSystems] = useState([]);
   const [activeSystemId, setActiveSystemId] = useState(null);
+  const [showAddSystem, setShowAddSystem] = useState(false);
+  const [loadingSystems, setLoadingSystems] = useState(true);
 
+  const handleSelectSystem = (id)=>{
+    setActiveSystemId(id);
+    setSelectedField(null);
+    setShowAddField(false);
+    setShowAddSystem(false);
+  }
+  const handleCreatedSystem = (newSystem)=>{
+    setSystems([...systems,newSystem]);
+    setActiveSystemId(newSystem.id);
+    setShowAddSystem(false);
+  }
+  const handleDeleteSystem = async (id)=>{
+    try {
+      const response = await fetch(`http://localhost:4000/api/systems/${id}`, {method: "DELETE"});
+      const data = await response.json();
+      if(response.ok){
+        const remainingSystems = systems.filter((system)=> system.id!=id);
+        if(id==activeSystemId){
+          setSystems(remainingSystems);
+          setActiveSystemId(remainingSystems[0]?.id || null);
+        }
+      }
+    } catch (error) {
+      
+    }
+  }
   const refreshSkills = () => setSkillsVersion((v) => v + 1);
-  
 
   useEffect(()=>{
     const loadPrevSystems = async ()=>{
@@ -54,11 +83,11 @@ function App() {
       console.log(error)
     }
   }
-
   const planetAccent = selectedField?.color || "#38bdf8";
   
   return (
     <>
+      <SystemSwitcher systems={systems} activeSystem={activeSystemId} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
       <SolarSystem 
         fields={fields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
