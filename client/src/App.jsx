@@ -11,18 +11,28 @@ function App() {
   const [showAddField,setShowAddField] = useState(false);
   const [selectedField,setSelectedField] = useState(null);
   const [skillsVersion, setSkillsVersion] = useState(0);
+  const [systems, setSystems] = useState([]);
+  const [activeSystemId, setActiveSystemId] = useState(null);
 
   const refreshSkills = () => setSkillsVersion((v) => v + 1);
   
 
   useEffect(()=>{
-    const loadPrevfields = async ()=>{
-      const data = await fetch(`http://localhost:4000/api/systems/${systemId}/fields`);
-      const fields = await data.json();
-      setfields(fields);
+    const loadPrevSystems = async ()=>{
+      const data1 = await fetch(`http://localhost:4000/api/systems`);
+      const systems = await data1.json();
+      setSystems(systems);
+
+      if(systems.length>0) setActiveSystemId(systems[0].id);
+
+      systems.map(async (system)=>{
+        const data2 = await fetch(`http://localhost:4000/api/systems/${system.id}/fields`);
+        const fields = await data2.json();
+        setfields(fields);
+      })
     }
 
-    loadPrevfields()
+    loadPrevSystems()
   },[])
 
   const handleAddField = (newField)=>{
@@ -32,7 +42,7 @@ function App() {
 
   const handleDeletefield = async (id)=>{
     try {
-      const result = await fetch(`http://localhost:4000/api/fields/${id}`,{method: "DELETE"});
+      const result = await fetch(`http://localhost:4000/api/systems/${activeSystemId}/fields/${id}`,{method: "DELETE"});
       if(!result.ok) {
         console.log("Couldn't delete field")
       }else{
@@ -70,7 +80,8 @@ function App() {
                 ✕
               </button>
               <h2 className="text-lg font-semibold mb-4">Create New Field</h2>
-              <AddFields addField={handleAddField} />
+
+              <AddFields addField={handleAddField} systemId={activeSystemId}/>
             </div>
           </div>
         )

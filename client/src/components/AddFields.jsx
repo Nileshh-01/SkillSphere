@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 
-export const AddFields = ({addField})=>{
+export const AddFields = ({ addField, systemId })=>{
     const [name,setName] = useState("");
     const [color,setColor] = useState("#38bdf8");
 
@@ -9,7 +9,7 @@ export const AddFields = ({addField})=>{
         e.preventDefault();
 
         try {
-            const result = await fetch("http://localhost:4000/api/fields",{
+            const result = await fetch(`http://localhost:4000/api/systems/${systemId}/fields`,{
                 method: "POST",
                 headers: {"Content-Type" : "application/json"},
                 body: JSON.stringify({name, color})
