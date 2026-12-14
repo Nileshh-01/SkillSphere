@@ -25,7 +25,7 @@ app.get("/api/test",(req,res)=>{
 })
 
 
-app.get("/api/fields",async (req,res)=>{
+app.get("/api/systems/:systemId/fields",async (req,res)=>{
     try {
         const result = await pool.query("SELECT * FROM fields ORDER BY created_at ASC")
         res.json(result.rows);
@@ -35,7 +35,7 @@ app.get("/api/fields",async (req,res)=>{
 })
 
 
-app.post("/api/fields", async (req,res)=>{
+app.post("/api/systems/:systemId/fields", async (req,res)=>{
     try {
         const {name, color} = req.body
         if(!name) res.status(400).json({error: "Name is required!"})
@@ -119,6 +119,48 @@ app.post("/api/skills/:skillId/activities", async (req, res) => {
     res.status(500).json({ error: "Failed to log practice" });
   }
 });
+
+
+// SYSTEMS
+app.get("/api/systems", async (req,res)=>{
+    try {
+        const result = await pool.query("SELECT * FROM systems s ORDER BY s.created_at ASC");
+        res.json(result.rows);
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({error: error.message})
+    }
+})
+
+app.post("/api/systems", async (req,res)=>{
+    try {
+        const goal = req.body.goal;
+        const name = req.body.name;
+        if(!name || !goal) return res.json({error: "Enter name and goal"});
+    
+        const slug = name.trim().toLowerCase().replace(/\s+/g,"-");
+
+        const result = await pool.query("INSERT INTO systems (name,slug,goal) VALUES ($1,$2,$3) RETURNING *",[name,slug,goal]);
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        if (error.code === "23505") return res.json({error: "System already exists"});
+
+        console.log(error);
+        res.status(error.code).json({error: error.message})
+    }
+})
+
+app.delete("/api/systems/:id", async (req,res)=>{
+    try {
+        const result = await pool.query("DELETE FROM systems WHERE (id=$1) RETURNING *",[req.params.id]);
+
+        if(result.rowCount==0) res.status(404).json({error: "System not found"});
+        else res.json({deleted: result.rows[0]})
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ error: error.message });
+    }
+})
 
 
 app.listen(process.env.PORT)

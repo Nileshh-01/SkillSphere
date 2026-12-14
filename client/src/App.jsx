@@ -17,7 +17,7 @@ function App() {
 
   useEffect(()=>{
     const loadPrevfields = async ()=>{
-      const data = await fetch("http://localhost:4000/api/fields");
+      const data = await fetch(`http://localhost:4000/api/systems/${systemId}/fields`);
       const fields = await data.json();
       setfields(fields);
     }
