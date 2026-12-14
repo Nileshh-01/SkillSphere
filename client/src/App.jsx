@@ -1,15 +1,18 @@
 import './App.css'
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect } from 'react';
 
 import { AddFields } from './components/AddFields';
 import { HandleSkills } from './components/HandleSkills';
 import { SolarSystem } from './components/SolarSystem';
 import { SystemSwitcher } from './components/SystemSwitcher';
+import { AddSystems } from './components/AddSystems'
+
+
 
 
 function App() {
   
-  const [fields,setfields] = useState([]);
+  const [fields,setFields] = useState([]);
   const [showAddField,setShowAddField] = useState(false);
   const [selectedField,setSelectedField] = useState(null);
   const [skillsVersion, setSkillsVersion] = useState(0);
@@ -35,9 +38,11 @@ function App() {
       const data = await response.json();
       if(response.ok){
         const remainingSystems = systems.filter((system)=> system.id!=id);
+        setSystems(remainingSystems);
+
         if(id==activeSystemId){
-          setSystems(remainingSystems);
           setActiveSystemId(remainingSystems[0]?.id || null);
+          setSelectedField(null);
         }
       }
     } catch (error) {
@@ -48,35 +53,54 @@ function App() {
 
   useEffect(()=>{
     const loadPrevSystems = async ()=>{
-      const data1 = await fetch(`http://localhost:4000/api/systems`);
-      const systems = await data1.json();
-      setSystems(systems);
+      try {
+        const res = await fetch("http://localhost:4000/api/systems");
+        const data = await res.json();
+        setSystems(data);
 
-      if(systems.length>0) setActiveSystemId(systems[0].id);
-
-      systems.map(async (system)=>{
-        const data2 = await fetch(`http://localhost:4000/api/systems/${system.id}/fields`);
-        const fields = await data2.json();
-        setfields(fields);
-      })
+        if (data.length > 0) setActiveSystemId(data[0].id);
+        
+      } catch (error) {
+        console.log(error);
+      } finally {
+        setLoadingSystems(false);
+      }
     }
 
     loadPrevSystems()
   },[])
 
+
+  useEffect(()=>{
+    if (!activeSystemId) {
+      setFields([]);
+      return;
+    }
+    const loadFields = async ()=>{
+      try {
+        const data = await fetch(`http://localhost:4000/api/systems/${activeSystemId}/fields`);
+        const res = await data.json();
+        setFields(res)
+      } catch (error) {
+        console.log(error);
+      }
+    }
+    loadFields();
+  },[activeSystemId]);
+
   const handleAddField = (newField)=>{
-    setfields([...fields,newField]);
+    setFields([...fields,newField]);
     setShowAddField(false);
   }
 
   const handleDeletefield = async (id)=>{
     try {
-      const result = await fetch(`http://localhost:4000/api/systems/${activeSystemId}/fields/${id}`,{method: "DELETE"});
+      const result = await fetch(`http://localhost:4000/api/fields/${id}`,{method: "DELETE"});
       if(!result.ok) {
         console.log("Couldn't delete field")
       }else{
         alert("field deleted");
-        setfields(fields.filter((field)=> field.id!==id));
+        setFields(fields.filter((field)=> field.id!==id));
         setSelectedField(null);
       }
     } catch (error) {
@@ -84,10 +108,11 @@ function App() {
     }
   }
   const planetAccent = selectedField?.color || "#38bdf8";
+  const activeSystem = systems.find((s) => s.id === activeSystemId) || null;
   
   return (
     <>
-      <SystemSwitcher systems={systems} activeSystem={activeSystemId} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
+      <SystemSwitcher systems={systems} activeSystem={activeSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
       <SolarSystem 
         fields={fields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
@@ -95,6 +120,12 @@ function App() {
         skillsVersion={skillsVersion}>
       </SolarSystem>
 
+      {showAddSystem && (
+        <AddSystems
+          onSystemCreated={handleCreatedSystem}
+          onClose={() => setShowAddSystem(false)}
+        />
+      )}
       {
         showAddField && (
           <div onClick={() => setShowAddField(false)}

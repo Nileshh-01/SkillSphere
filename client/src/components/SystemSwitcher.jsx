@@ -47,7 +47,7 @@ export const SystemSwitcher = ({systems = [], activeSystem, onSelectSystem, onDe
 
           <div className="flex-1 min-w-0 text-left">
             <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400 leading-none">
-              Solar System
+              {/* Solar System */}
             </p>
             <p className="mt-1 text-sm font-semibold text-white truncate leading-tight">
               {activeSystem ? activeSystem.name : "No System Yet"}
