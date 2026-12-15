@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Planets } from "./Planets.jsx";
 
-export const SolarSystem = ({ fields, onSunClick, onPlanetClick, skillsVersion })=>{
+export const SolarSystem = ({ fields, onSunClick, onPlanetClick, skillsVersion, activeSystem })=>{
     const [time, setTime] = useState(0);
     const isPausedRef = useRef(false);
 
@@ -37,7 +37,7 @@ export const SolarSystem = ({ fields, onSunClick, onPlanetClick, skillsVersion }
                 }
                 onClick={onSunClick}
                 >
-                SUN
+                {activeSystem?.name}
             </button>
             
             {/* planets */}

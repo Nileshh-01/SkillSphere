@@ -1,5 +1,5 @@
 import './App.css'
-import { useState, useEffect } from 'react';
+import { useState, useEffect, act } from 'react';
 
 import { AddFields } from './components/AddFields';
 import { HandleSkills } from './components/HandleSkills';
@@ -117,7 +117,8 @@ function App() {
         fields={fields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
         onSunClick={()=>{setSelectedField(null); setShowAddField(true);}}
-        skillsVersion={skillsVersion}>
+        skillsVersion={skillsVersion}
+        activeSystem={activeSystem}>
       </SolarSystem>
 
       {showAddSystem && (
