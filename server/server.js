@@ -2,6 +2,8 @@ import express from "express";
 import "dotenv/config"
 import cors from "cors"
 import { pool } from "./db.js";
+import { suggestNextSkills } from "./ai.js";
+
 
 const app = express();
 app.use(express.json())
@@ -161,6 +163,28 @@ app.delete("/api/systems/:id", async (req,res)=>{
     } catch (error) {
         console.log(error);
         res.status(500).json({ error: error.message });
+    }
+})
+
+// ai suggestions
+
+app.post("/api/fields/:fieldId/suggestions", async(req,res)=>{
+    try {
+        const result = await pool.query("SELECT s.name AS system_name, s.id AS system_id, s.goal, f.name AS field_name FROM systems s JOIN fields f ON f.system_id=s.id WHERE f.id=$1",[req.params.fieldId]);
+        const {system_name, system_id, system_goal, field_name} = result.rows[0];
+
+        const siblingFieldsResult = await pool.query("SELECT name FROM fields WHERE system_id=$1 AND id <> $2 ORDER BY created_at ASC",[system_id,req.params.fieldId])
+        
+        const skillsResult = await pool.query("SELECT s.name, s.slug, COUNT(a.id)::int AS practice_count FROM skills s LEFT JOIN activities a ON a.skill_id = s.id WHERE s.field_id = $1 GROUP BY s.id ORDER BY s.id ASC",[req.params.fieldId]);
+
+        const siblingFields = siblingFieldsResult.rows.map((row) => row.name);
+        const existingSkills = skillsResult.rows;
+
+        const suggestions = await suggestNextSkills({ system_name, system_goal, field_name, siblingFields, existingSkills })
+
+        res.json({ suggestions })
+    } catch (error) {
+        res.status(500).json({error: error.message})
     }
 })
 

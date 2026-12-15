@@ -36,7 +36,7 @@ const suggestionSchema = {
   required: ["suggestions"],
 };
 
-export async function suggestNextSkills({ systemName, systemGoal,fieldName, siblingFields = [], existingSkills = [],}) {
+export async function suggestNextSkills({ systemName, systemGoal, fieldName, siblingFields = [], existingSkills = [],}) {
 
   const formattedSkills = existingSkills.length > 0 ? existingSkills.map((s) => `${s.name} (${s.practice_count ?? 0} practice sessions)`).join(", "): "None yet";
     const formattedSiblings = siblingFields.length > 0 ? siblingFields.join(", ") : "None";
