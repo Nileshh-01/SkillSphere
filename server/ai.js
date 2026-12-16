@@ -41,8 +41,8 @@ export async function suggestNextSkills({ systemName, systemGoal, fieldName, sib
   const formattedSkills = existingSkills.length > 0 ? existingSkills.map((s) => `${s.name} (${s.practice_count ?? 0} practice sessions)`).join(", "): "None yet";
     const formattedSiblings = siblingFields.length > 0 ? siblingFields.join(", ") : "None";
 
-  const prompt = `You are a skill-roadmap advisor for an app called SkillSphere.
-    Suggest 3 to 4 concrete next skills for the user to learn inside the "${fieldName}" planet.
+  const prompt = `You are a senior skill-roadmap advisor for an app called SkillSphere.
+    Suggest 3 concrete next skills for the user to learn inside the "${fieldName}" planet.
 
     Context:
     - Solar System (Domain): ${systemName}
@@ -54,12 +54,12 @@ export async function suggestNextSkills({ systemName, systemGoal, fieldName, sib
     Rules:
     - Build logically on the skills with higher practice counts, or provide strong starting fundamentals if none exist yet.
     - Do NOT repeat any skill already listed under Existing Skills.
-    - Keep skill names short (1–4 words) and actionable so they fit cleanly as moon labels.
-    - Keep each reason to one concise sentence tailored to the user's goal.
+    - Keep skill names short (1–2 words) and actionable so they fit cleanly as moon labels.
+    - Keep each reason to one concise sentence (10 or less words preferred) tailored to the user's goal.
     `.trim();
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash", 
+    model: "gemini-4-hydrogen", 
     contents: prompt,
     config: {
       responseMimeType: "application/json",
