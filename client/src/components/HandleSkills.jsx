@@ -5,6 +5,10 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
   const [skills, setSkills] = useState([]);
   const [name, setName] = useState("");
   const [loggingId, setLoggingId] = useState(null);
+  
+  const [suggestions, setSuggestions] = useState([])
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [aiError, setAiError] = useState("");
 
   useEffect(() => {
     const fetchSkills = async () => {
@@ -19,6 +23,7 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
       }
     };
     fetchSkills();
+    setSuggestions([]);
   }, [fieldId]);
 
   const addSkill = async (e) => {
@@ -83,6 +88,27 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
     }
   };
 
+  const fetchSuggestions = async()=>{
+    setLoadingSuggestions(true);
+    try {
+      console.log("fetching...")
+      const response = await fetch(`http://localhost:4000/api/fields/${fieldId}/suggestions`,
+        {method: "POST",
+          headers: {"Content-Type": "applications/json"},
+          body: json.stringify({})
+        });
+      const data = response.json();
+      setSuggestions(data);
+      console.log(data);
+    } catch (error) {
+      console.log(error);
+      setAiError(error);
+    }finally{
+      setLoadingSuggestions(false)
+    }
+
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={addSkill} className="space-y-2.5">
@@ -115,13 +141,32 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
-            Orbiting Skills
+            Skills
           </h3>
+          <button onClick={fetchSuggestions} className="rounded-2xl p-2 cursor-pointer" style={{backgroundColor: accent}}>
+            Skills suggestion
+          </button>
+          
           <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/[0.06] text-slate-300 border border-white/[0.08]">
             {skills.length}
           </span>
         </div>
-
+        {loadingSuggestions &&
+            <div>
+              Loading skills...
+            </div>
+        }
+        {!loadingSuggestions && suggestions.length!=0 &&
+          <div>
+            {
+              suggestions.map((suggestion)=>(
+                <div>
+                  <button>{suggestion.name}</button>
+                </div>
+              ))
+            }
+          </div>
+        }
         {skills.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-8 text-center">
             <p className="text-sm text-slate-400">No moons in orbit yet</p>
@@ -131,106 +176,106 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
           </div>
         ) : (
           <ul className="space-y-2.5">
-  {skills.map((skill) => {
-    const status = getSkillStatus(skill.last_practiced_at);
-    const isActive = status.state === "active";
-    const isDormant = status.isDormant;
+          {skills.map((skill) => {
+            const status = getSkillStatus(skill.last_practiced_at);
+            const isActive = status.state === "active";
+            const isDormant = status.isDormant;
 
 
-    const energyPercent = status.daysAgo === null ? 0 : Math.max(0, Math.min(100, ((DORMANCY_DAYS - status.daysAgo) / DORMANCY_DAYS) * 100));
+            const energyPercent = status.daysAgo === null ? 0 : Math.max(0, Math.min(100, ((DORMANCY_DAYS - status.daysAgo) / DORMANCY_DAYS) * 100));
 
-    return (
-      <li
-        key={skill.id}
-        className={`relative overflow-hidden rounded-xl border px-3.5 py-3 transition-all ${
-          isDormant
-            ? "border-dashed border-amber-400/35 bg-amber-500/[0.06] hover:bg-amber-500/[0.1]"
-            : isActive
-              ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.07] hover:border-white/20"
-              : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05]"
-        }`}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* Status indicator: glowing orb vs amber warning ring vs hollow dot */}
-            {isDormant ? (
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-50 animate-ping" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-amber-400 bg-amber-950" />
-              </span>
-            ) : isActive ? (
-              <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: accent,
-                  boxShadow: `0 0 10px ${accent}`,
-                }}
-              />
-            ) : (
-              <span className="w-2.5 h-2.5 rounded-full shrink-0 border border-slate-500 bg-transparent" />
-            )}
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p
-                  className={`text-sm font-medium truncate ${
-                    isDormant ? "text-amber-100/90" : "text-slate-100"
-                  }`}
-                >
-                  {skill.name}
-                </p>
-
-                {isDormant && (
-                  <span className="shrink-0 rounded-full bg-amber-400/15 border border-amber-400/35 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300">
-                    Dormant
-                  </span>
-                )}
-              </div>
-
-              <p
-                className={`mt-0.5 text-[11px] ${
-                  isDormant ? "text-amber-300/75" : "text-slate-400"
+            return (
+              <li
+                key={skill.id}
+                className={`relative overflow-hidden rounded-xl border px-3.5 py-3 transition-all ${
+                  isDormant
+                    ? "border-dashed border-amber-400/35 bg-amber-500/[0.06] hover:bg-amber-500/[0.1]"
+                    : isActive
+                      ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.07] hover:border-white/20"
+                      : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05]"
                 }`}
               >
-                {status.label}
-                {skill.practice_count > 0 && ` · ${skill.practice_count}x`}
-              </p>
-            </div>
-          </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* Status indicator: glowing orb vs amber warning ring vs hollow dot */}
+                    {isDormant ? (
+                      <span className="relative flex h-2.5 w-2.5 shrink-0">
+                        <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-50 animate-ping" />
+                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-amber-400 bg-amber-950" />
+                      </span>
+                    ) : isActive ? (
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: accent,
+                          boxShadow: `0 0 10px ${accent}`,
+                        }}
+                      />
+                    ) : (
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0 border border-slate-500 bg-transparent" />
+                    )}
 
-          <button
-            type="button"
-            disabled={loggingId === skill.id}
-            onClick={() => logPractice(skill.id)}
-            className={`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
-              isDormant
-                ? "bg-amber-400/15 hover:bg-amber-400/25 border-amber-400/40 text-amber-200"
-                : "bg-white/[0.06] hover:bg-white/15 border-white/10 text-slate-200"
-            }`}
-          >
-            {loggingId === skill.id
-              ? "..."
-              : isDormant
-                ? "Revive"
-                : "+ Practice"}
-          </button>
-        </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p
+                          className={`text-sm font-medium truncate ${
+                            isDormant ? "text-amber-100/90" : "text-slate-100"
+                          }`}
+                        >
+                          {skill.name}
+                        </p>
 
-        {/* 30-day bar at the bottom */}
-        <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{
-              width: isDormant ? "100%" : `${energyPercent}%`,
-              backgroundColor: isDormant ? "rgba(251, 191, 36, 0.25)" : accent,
-              boxShadow: isActive ? `0 0 8px ${accent}` : "none",
-            }}
-          />
-        </div>
-      </li>
-    );
-  })}
-</ul>
+                        {isDormant && (
+                          <span className="shrink-0 rounded-full bg-amber-400/15 border border-amber-400/35 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300">
+                            Dormant
+                          </span>
+                        )}
+                      </div>
+
+                      <p
+                        className={`mt-0.5 text-[11px] ${
+                          isDormant ? "text-amber-300/75" : "text-slate-400"
+                        }`}
+                      >
+                        {status.label}
+                        {skill.practice_count > 0 && ` · ${skill.practice_count}x`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={loggingId === skill.id}
+                    onClick={() => logPractice(skill.id)}
+                    className={`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
+                      isDormant
+                        ? "bg-amber-400/15 hover:bg-amber-400/25 border-amber-400/40 text-amber-200"
+                        : "bg-white/[0.06] hover:bg-white/15 border-white/10 text-slate-200"
+                    }`}
+                  >
+                    {loggingId === skill.id
+                      ? "..."
+                      : isDormant
+                        ? "Revive"
+                        : "+ Practice"}
+                  </button>
+                </div>
+
+                {/* 30-day bar at the bottom */}
+                <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: isDormant ? "100%" : `${energyPercent}%`,
+                      backgroundColor: isDormant ? "rgba(251, 191, 36, 0.25)" : accent,
+                      boxShadow: isActive ? `0 0 8px ${accent}` : "none",
+                    }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
         )}
       </div>
     </div>
