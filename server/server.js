@@ -194,6 +194,109 @@ app.post("/api/fields/:fieldId/suggestions", async(req,res)=>{
 })
 
 
+//User verification
 
+//signup
+
+const SALT_ROUNDS = 12;
+
+const setAuthCookie = (res, userId) => {
+  const token = jwt.sign({ sub: userId }, process.env.JWT_SECRET, {
+    algorithm: "HS256",
+    expiresIn: "7d",
+  });
+
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  });
+};
+
+app.post("/api/auth/signup", async (req, res) => {
+  try {
+    const { name, email, password } = req.body || {};
+
+    if (!name?.trim() || !email?.trim() || !password) {
+      return res.status(400).json({ error: "Name, email, and password are required." });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters." });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+
+    const result = await pool.query(
+      `INSERT INTO users (name, email, password_hash)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, email, created_at`,
+      [name.trim(), normalizedEmail, passwordHash]
+    );
+
+    const user = result.rows[0];
+    setAuthCookie(res, user.id);
+    res.status(201).json({ user });
+    
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+    console.error("Signup error:", error);
+    res.status(500).json({ error: "Could not create account." });
+  }
+});
+
+//login
+app.post("/api/auth/login", async(req,res)=>{
+    try {
+        const { email, password } = req.body || {};
+        if (!email?.trim() || !password) {
+            return res.status(400).json({ error: "Email and password are required." });
+        }
+
+        const result = await pool.query("SELECT id, name, email, password_hash FROM users WHERE email = $1", [email.trim().toLowerCase()]);
+        const user = result.rows[0];
+
+        if (!user) {
+            return res.status(401).json({ error: "Invalid email or password." });
+        }
+
+        const validPassword = await bcrypt.compare(password, user.password_hash);
+        if (!validPassword) {
+            return res.status(401).json({ error: "Invalid email or password." });
+        }
+
+        setAuthCookie(res, user.id);
+        res.json({ user: { id: user.id, name: user.name, email: user.email } });
+    } catch (error) {
+        console.error("Login error:", error);
+        res.status(500).json({ error: "Could not log in." });
+    }
+})
+
+app.get("/api/auth/me", requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT id, name, email, created_at FROM users WHERE id = $1", [req.userId]);
+
+    if (result.rowCount === 0) {
+      return res.status(401).json({ error: "User no longer exists." });
+    }
+    res.json({ user: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: "Could not fetch user." });
+  }
+});
+
+// LOGOUT
+app.post("/api/auth/logout", (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  });
+  res.json({ message: "Logged out" });
+});
 
 app.listen(process.env.PORT)
