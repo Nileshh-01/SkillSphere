@@ -7,6 +7,7 @@ import { SolarSystem } from './components/SolarSystem';
 import { SystemSwitcher } from './components/SystemSwitcher';
 import { AddSystems } from './components/AddSystems'
 import { Login } from './components/Login';
+import { apiFetch } from "./utils/api.js";
 
 
 
@@ -20,6 +21,52 @@ function App() {
   const [activeSystemId, setActiveSystemId] = useState(null);
   const [showAddSystem, setShowAddSystem] = useState(false);
   const [loadingSystems, setLoadingSystems] = useState(true);
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const res = await apiFetch("/api/auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data.user);
+        } else {
+          setUser(null);
+        }
+      } catch {
+        setUser(null);
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+    checkAuth();
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setUser(null);
+      setSystems([]);
+      setFields([]);
+      setSelectedField(null);
+      setActiveSystemId(null);
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="h-screen w-screen bg-[#060913] flex items-center justify-center text-xs uppercase tracking-[0.2em] text-slate-400">
+        Loading universe...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Login onAuthSuccess={setUser} />
+  }
 
   const handleSelectSystem = (id)=>{
     setActiveSystemId(id);
@@ -52,6 +99,7 @@ function App() {
   const refreshSkills = () => setSkillsVersion((v) => v + 1);
 
   useEffect(()=>{
+    if (!user) return;
     const loadPrevSystems = async ()=>{
       try {
         const res = await fetch("http://localhost:4000/api/systems");
@@ -68,7 +116,7 @@ function App() {
     }
 
     loadPrevSystems()
-  },[])
+  },[user])
 
 
   useEffect(()=>{
@@ -112,7 +160,18 @@ function App() {
   
   return (
     <>
-      <Login></Login>
+      {/* <Login onAuthSuccess={}></Login> */}
+      <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+        <span>{user.name}</span>
+        <span className="text-white/20">|</span>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="text-slate-400 hover:text-rose-300 transition-colors cursor-pointer"
+        >
+          Logout
+        </button>
+      </div>
       <SystemSwitcher systems={systems} activeSystem={activeSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
       <SolarSystem 
         fields={fields} 
