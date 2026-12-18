@@ -1,7 +1,7 @@
 import express from "express";
 import "dotenv/config"
 import bcrypt from "bcrypt"
-import { jwt } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
 import { requireAuth } from "./middlewares/auth.js"
 import cors from "cors"
@@ -24,7 +24,9 @@ app.use(cors(
     }
 ))
 
+
 app.get("/",(req,res)=>res.send("Homepage"))
+
 
 //making sure express is connected to frontend
 app.get("/api/test",(req,res)=>{
@@ -32,23 +34,65 @@ app.get("/api/test",(req,res)=>{
 })
 
 
-app.get("/api/systems/:systemId/fields",async (req,res)=>{
+// SYSTEMS
+app.get("/api/systems",  requireAuth, async (req,res)=>{
     try {
-        const result = await pool.query("SELECT * FROM fields WHERE system_id=$1 ORDER BY created_at ASC",[req.params.systemId])
+        const result = await pool.query("SELECT * FROM systems s WHERE user_id = $1 ORDER BY s.created_at ASC",[req.userId]);
+        res.json(result.rows);
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({error: error.message})
+    }
+})
+
+app.post("/api/systems",  requireAuth, async (req,res)=>{
+    try {
+        const goal = req.body.goal;
+        const name = req.body.name;
+        if(!name || !goal) return res.status(400).json({error: "Enter name and goal"});
+    
+        const slug = name.trim().toLowerCase().replace(/\s+/g,"-");
+
+        const result = await pool.query("INSERT INTO systems (name,slug,goal) VALUES ($1,$2,$3,$4) RETURNING *",[name,slug,goal,req.userId]);
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        if (error.code === "23505") return res.status(409).json({error: "System already exists"});
+
+        console.log(error);
+        res.status(500).json({error: error.message})
+    }
+})
+
+app.delete("/api/systems/:id", requireAuth, async (req,res)=>{
+    try {
+        const result = await pool.query("DELETE FROM systems WHERE id=$1 AND user_id=$2 RETURNING *",[req.params.id, req.userId]);
+
+        if(result.rowCount==0) res.status(404).json({error: "System not found"});
+        else res.json({deleted: result.rows[0]})
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ error: error.message });
+    }
+})
+
+
+//Fields
+app.get("/api/systems/:systemId/fields", requireAuth, async (req,res)=>{
+    try {
+        const result = await pool.query("SELECT * FROM fields f JOIN systems s ON f.system_id=s.id WHERE f.system_id = $1 AND s.user_id = $2 ORDER BY f.created_at ASC",[req.params.systemId,req.userId]);
         res.json(result.rows);
     } catch (error) {
         res.status(500).json({error: error.message})
     }
 })
 
-
-app.post("/api/systems/:systemId/fields", async (req,res)=>{
+app.post("/api/systems/:systemId/fields", requireAuth, async (req,res)=>{
     try {
         const {name, color} = req.body
         if(!name) return res.status(400).json({error: "Name is required!"})
 
         const slug = name.toLowerCase().trim().replace(/\s+/g,"-")
-        const result = await pool.query("INSERT INTO fields (slug, name, color, system_id) VALUES ($1, $2, $3, $4) RETURNING *",[slug,name.trim(),color || "#38bdf8", req.params.systemId])
+        const result = await pool.query("INSERT INTO fields (slug, name, color, system_id) SELECT $1, $2, $3, s.id FROM systems s WHERE s.id = $4 AND s.user_id = $5 RETURNING *",[slug,name.trim(),color || "#38bdf8", req.params.systemId, req.userId])
 
         res.status(201).json(result.rows[0])
     } catch (error) {
@@ -60,9 +104,9 @@ app.post("/api/systems/:systemId/fields", async (req,res)=>{
     }
 })
 
-app.delete("/api/fields/:id",async(req,res)=>{
+app.delete("/api/fields/:id", requireAuth, async(req,res)=>{
     try {
-        const result = await pool.query("DELETE FROM fields WHERE (id=$1) RETURNING *",[req.params.id])
+        const result = await pool.query("DELETE FROM fields f JOIN systems s WHERE f.id=$1 AND f.system_id = s.id AND s.user_id=$2 RETURNING f.*",[req.params.id, req.userId])
 
         if(result.rowCount==0) res.status(404).json({error: "Field not found"});
         else res.json({deleted: result.rows[0]})
@@ -72,14 +116,18 @@ app.delete("/api/fields/:id",async(req,res)=>{
     }
 })
 
-app.get("/api/fields/:fieldId/skills",async(req,res)=>{
+
+//Skills
+app.get("/api/fields/:fieldId/skills", requireAuth, async(req,res)=>{
     try {
         const {fieldId} = req.params;
-        const result = await pool.query(`SELECT s.*, MAX(a.practiced_at) AS last_practiced_at, COUNT(a.id)::int AS practice_count
-            FROM skills s LEFT JOIN activities a ON a.skill_id = s.id
-            WHERE s.field_id = $1
-            GROUP BY s.id
-            ORDER BY s.id ASC`,[fieldId]);
+        const result = await pool.query(`SELECT sk.*, MAX(a.practiced_at) AS last_practiced_at, COUNT(a.id)::int AS practice_count FROM skills sk
+            JOIN fields f ON f.id = sk.field_id
+            JOIN systems sys ON sys.id = f.system_id
+            LEFT JOIN activities a ON a.skill_id = sk.id
+            WHERE sk.field_id = $1 AND sys.user_id = $2
+            GROUP BY sk.id
+            ORDER BY sk.id ASC`,[fieldId]);
         res.json(result.rows)
     } catch (error) {
         console.error(error);
@@ -88,14 +136,14 @@ app.get("/api/fields/:fieldId/skills",async(req,res)=>{
     
 })
 
-app.post("/api/fields/:fieldId/skills", async(req,res)=>{
+app.post("/api/fields/:fieldId/skills", requireAuth, async(req,res)=>{
     try {
         const {fieldId} = req.params;
         const { name } = req.body || {};
         if(!name) return res.status(400).json({error: "Name is required!"})
 
         const slug = name.toLowerCase().trim().replace(/\s+/g,"-")
-        const result = await pool.query("INSERT INTO skills (field_id,slug,name) VALUES ($1,$2,$3) RETURNING *",[fieldId, slug, name.trim()]);
+        const result = await pool.query("INSERT INTO skills (field_id,slug,name) SELECT (f.id,$2,$3) FROM fields f JOIN systems s ON s.id = f.system_id WHERE f.id = $1 AND s.user_id = $4 RETURNING *",[fieldId, slug, name.trim(), req.userId]);
         res.status(201).json(result.rows[0])
 
     } catch (error) {
@@ -110,17 +158,19 @@ app.post("/api/fields/:fieldId/skills", async(req,res)=>{
         }  
 })
 
-
-app.post("/api/skills/:skillId/activities", async (req, res) => {
+//activities
+app.post("/api/skills/:skillId/activities", requireAuth, async (req, res) => {
   const { skillId } = req.params;
   const { note = null } = req.body || {};
 
   try {
     const result = await pool.query(
-      `INSERT INTO activities (skill_id, note)
-       VALUES ($1, $2)
-       RETURNING *`,
-      [skillId, note]
+      `INSERT INTO activities (skill_id, note) SELECT sk.id, $2 
+        FROM skills sk JOIN fields f ON sk.field_id = f.id
+        JOIN systems s ON s.id = f.system_id
+        WHERE sk.id=$1 AND s.userid=$3
+        RETURNING *`,
+      [skillId, note, req.userId]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -130,55 +180,13 @@ app.post("/api/skills/:skillId/activities", async (req, res) => {
 });
 
 
-// SYSTEMS
-app.get("/api/systems", async (req,res)=>{
-    try {
-        const result = await pool.query("SELECT * FROM systems s ORDER BY s.created_at ASC");
-        res.json(result.rows);
-    } catch (error) {
-        console.log(error);
-        res.status(500).json({error: error.message})
-    }
-})
-
-app.post("/api/systems", async (req,res)=>{
-    try {
-        const goal = req.body.goal;
-        const name = req.body.name;
-        if(!name || !goal) return res.status(400).json({error: "Enter name and goal"});
-    
-        const slug = name.trim().toLowerCase().replace(/\s+/g,"-");
-
-        const result = await pool.query("INSERT INTO systems (name,slug,goal) VALUES ($1,$2,$3) RETURNING *",[name,slug,goal]);
-        res.status(201).json(result.rows[0]);
-    } catch (error) {
-        if (error.code === "23505") return res.json({error: "System already exists"});
-
-        console.log(error);
-        res.status(500).json({error: error.message})
-    }
-})
-
-app.delete("/api/systems/:id", async (req,res)=>{
-    try {
-        const result = await pool.query("DELETE FROM systems WHERE (id=$1) RETURNING *",[req.params.id]);
-
-        if(result.rowCount==0) res.status(404).json({error: "System not found"});
-        else res.json({deleted: result.rows[0]})
-    } catch (error) {
-        console.log(error);
-        res.status(500).json({ error: error.message });
-    }
-})
-
 // ai suggestions
-
-app.post("/api/fields/:fieldId/suggestions", async(req,res)=>{
+app.post("/api/fields/:fieldId/suggestions",  requireAuth, async(req,res)=>{
     try {
-        const result = await pool.query("SELECT s.name AS system_name, s.id AS system_id, s.goal, f.name AS field_name FROM systems s JOIN fields f ON f.system_id=s.id WHERE f.id=$1",[req.params.fieldId]);
-        const {system_name, system_id, system_goal, field_name} = result.rows[0];
+        const result = await pool.query("SELECT s.name AS system_name, s.id AS system_id, s.goal AS system_goal, f.name AS field_name FROM systems s JOIN fields f ON f.system_id=s.id WHERE f.id=$1 AND s.user_id=$2",[req.params.fieldId,req.userId]);
+        const {system_name, system_id, system_goal, field_name} = result?.rows[0];
 
-        const siblingFieldsResult = await pool.query("SELECT name FROM fields WHERE system_id=$1 AND id <> $2 ORDER BY created_at ASC",[system_id,req.params.fieldId])
+        const siblingFieldsResult = await pool.query("SELECT name FROM fields WHERE system_id=$1 AND id <> $2 AND user_id=$3 ORDER BY created_at ASC",[system_id,req.params.fieldId,req.userId])
         
         const skillsResult = await pool.query("SELECT s.name, s.slug, COUNT(a.id)::int AS practice_count FROM skills s LEFT JOIN activities a ON a.skill_id = s.id WHERE s.field_id = $1 GROUP BY s.id ORDER BY s.id ASC",[req.params.fieldId]);
 
@@ -197,7 +205,6 @@ app.post("/api/fields/:fieldId/suggestions", async(req,res)=>{
 //User verification
 
 //signup
-
 const SALT_ROUNDS = 12;
 
 const setAuthCookie = (res, userId) => {
@@ -238,7 +245,7 @@ app.post("/api/auth/signup", async (req, res) => {
     const user = result.rows[0];
     setAuthCookie(res, user.id);
     res.status(201).json({ user });
-    
+
   } catch (error) {
     if (error.code === "23505") {
       return res.status(409).json({ error: "An account with this email already exists." });

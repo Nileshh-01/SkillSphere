@@ -1,6 +1,6 @@
-import { jwt } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
-const requireAuth = async(req,res,next)=>{
+export const requireAuth = async(req,res,next)=>{
     const token = req.cookies?.token;
 
     if (!token) {
