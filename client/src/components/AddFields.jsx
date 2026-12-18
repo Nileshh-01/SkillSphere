@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { apiFetch } from "../utils/api.js";
+import { useState } from "react";
 
-
-export const AddFields = ({ addField, systemId })=>{
+export const AddFields = ({ addField, systemId, isDemo = false, onDemoAddField, onClose }) => {
     const [name,setName] = useState("");
     const [color,setColor] = useState("#38bdf8");
 
@@ -9,6 +9,14 @@ export const AddFields = ({ addField, systemId })=>{
         e.preventDefault();
         if(!name || !systemId){
             console.log("Add name and select a system.")
+            return;
+        }
+
+        if (isDemo) {
+            const res = onDemoAddField?.({ name: name.trim(), color });
+            if (!res?.ok) return console.log(res?.error || "Could not create field.");
+            setName("");
+            onClose?.();
             return;
         }
 
@@ -31,6 +39,7 @@ export const AddFields = ({ addField, systemId })=>{
     }
     return(
         <div className="">
+        
             <form onSubmit={createField} id="form" className="flex flex-col bg-transparent w-[20vw] mt-2 ml-2 rounded-2xl b">
                 <input type="text" value={name} onChange={(e)=>setName(e.target.value)} id="name" placeholder="Name of the field" className="text-white border-[0.07vw] rounded-xl border-white/15 p-2 m-4"/>
                 <div className="p-2 m-4 border-[0.07vw] rounded-xl border-white/15">

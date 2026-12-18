@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { DORMANCY_DAYS, getSkillStatus } from "../utils/dormancy.js";
 
-export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) => {
+export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDemo, demoSkills, demoSuggestions, onDemoAddSkill, onDemoLogPractice }) => {
   const [skills, setSkills] = useState([]);
   const [name, setName] = useState("");
   const [loggingId, setLoggingId] = useState(null);
@@ -11,25 +11,42 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
   const [addingSuggestion, setAddingSuggestion] = useState(null);
   const [aiError, setAiError] = useState("");
 
+  const visibleSkills = isDemo ? demoSkills : skills
+
   useEffect(() => {
+    setSuggestions([]);
+    setAiError("");
+    if (isDemo) return;
+
     const fetchSkills = async () => {
       try {
-        const response = await fetch(
-          `http://localhost:4000/api/fields/${fieldId}/skills`
-        );
+        const response = await fetch(`http://localhost:4000/api/fields/${fieldId}/skills`);
+        if (!response.ok) return;
         const data = await response.json();
-        if (response.ok) setSkills(data);
+        setSkills(data);
       } catch (error) {
         console.log("Error fetching skills", error);
       }
     };
     fetchSkills();
     setSuggestions([]);
-  }, [fieldId]);
+  }, [fieldId, isDemo]);
 
   const addSkill = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const trimmed = name.trim(); 
+    if (!trimmed) return;
+
+    if (isDemo) {
+      const res = onDemoAddSkill?.(trimmed);
+      if (res?.ok) {
+        setName("");
+        setAiError("");
+      } else if (res?.error) {
+        setAiError(res.error);
+      }
+      return;
+    }
 
     try {
       const response = await fetch(
@@ -56,6 +73,10 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
   };
 
   const logPractice = async (skillId) => {
+    if (isDemo) {
+      onDemoLogPractice?.(skillId);
+      return;
+    }
     setLoggingId(skillId);
     try {
       const response = await fetch(
@@ -90,8 +111,19 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
   };
 
   const fetchSuggestions = async()=>{
-    setLoadingSuggestions(true);
     setAiError("");
+
+    if (isDemo) {
+      if (demoSuggestions.length === 0) {
+        setAiError("All sample suggestions added. Sign in for live Gemini roadmaps.");
+        return;
+      }
+      setSuggestions(demoSuggestions);
+      return;
+    }
+
+    setLoadingSuggestions(true);
+
     try {
       console.log("fetching...")
       const response = await fetch(`http://localhost:4000/api/fields/${fieldId}/suggestions`,
@@ -109,35 +141,46 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
       setLoadingSuggestions(false)
     }
   }
-  const acceptSuggestion = async (suggestion) => {
-  setAddingSuggestion(suggestion.name);
-  try {
-    const response = await fetch(
-      `http://localhost:4000/api/fields/${fieldId}/skills`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: suggestion.name }),
-      }
-    );
-    const data = await response.json();
 
-    if (response.ok) {
-      setSkills((prev) => [
-        ...prev,
-        { ...data, last_practiced_at: null, practice_count: 0 },
-      ]);
-      setSuggestions((prev) =>
-        prev.filter((item) => item.name !== suggestion.name)
-      );
-      onSkillsChange?.();
+
+  const acceptSuggestion = async (suggestion) => {
+    if (isDemo) {
+      const res = onDemoAddSkill?.(suggestion.name);
+      if (res?.ok) {
+        setSuggestions((prev) =>
+          prev.filter((item) => item.name !== suggestion.name)
+        );
+      }
+      return;
     }
-  } catch (error) {
-    console.log("Error adding suggested skill", error);
-  } finally {
-    setAddingSuggestion(null);
-  }
-};
+    setAddingSuggestion(suggestion.name);
+    try {
+      const response = await fetch(
+        `http://localhost:4000/api/fields/${fieldId}/skills`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: suggestion.name }),
+        }
+      );
+      const data = await response.json();
+
+      if (response.ok) {
+        setSkills((prev) => [
+          ...prev,
+          { ...data, last_practiced_at: null, practice_count: 0 },
+        ]);
+        setSuggestions((prev) =>
+          prev.filter((item) => item.name !== suggestion.name)
+        );
+        onSkillsChange?.();
+      }
+    } catch (error) {
+      console.log("Error adding suggested skill", error);
+    } finally {
+      setAddingSuggestion(null);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -178,7 +221,7 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
           </button> */}
           
           <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/[0.06] text-slate-300 border border-white/[0.08]">
-            {skills.length}
+            {visibleSkills.length}
           </span>
         </div>
         
@@ -249,7 +292,7 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
         )}
 
 
-        {skills.length === 0 ? (
+        {visibleSkills.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-8 text-center">
             <p className="text-sm text-slate-400">No moons in orbit yet</p>
             <p className="mt-1 text-xs text-slate-500">
@@ -258,7 +301,7 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange }) =>
           </div>
         ) : (
           <ul className="space-y-2.5">
-          {skills.map((skill) => {
+          {visibleSkills.map((skill) => {
             const status = getSkillStatus(skill.last_practiced_at);
             const isActive = status.state === "active";
             const isDormant = status.isDormant;

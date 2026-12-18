@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Planets } from "./Planets.jsx";
 
-export const SolarSystem = ({ fields, selectedField, onSunClick, onPlanetClick, onBackgroundClick, skillsVersion, activeSystem })=>{
+export const SolarSystem = ({ fields, selectedField, onSunClick, onPlanetClick, onBackgroundClick, skillsVersion, activeSystem, isDemo, demoSkills })=>{
     const [time, setTime] = useState(0);
     const isPausedRef = useRef(false);
     const [{ planetTime, moonTime }, setClock] = useState({
@@ -15,6 +15,12 @@ export const SolarSystem = ({ fields, selectedField, onSunClick, onPlanetClick, 
 
     const selectedIdx = selectedField ? fields.findIndex((f) => f.id === selectedField.id) : -1;
     const isZoomed = selectedIdx !== -1;
+
+    useEffect(() => {
+        const onResize = () => setIsDesktop(window.innerWidth >= 640);
+        window.addEventListener("resize", onResize);
+        return () => window.removeEventListener("resize", onResize);
+    }, []);
 
     useEffect(() => {
         isZoomedRef.current = isZoomed;
@@ -116,7 +122,8 @@ export const SolarSystem = ({ fields, selectedField, onSunClick, onPlanetClick, 
                 {/* Planets */}
                 {fields.map((planet, idx) => (
                 <Planets key={planet.id} planet={planet} orbit={orbits[idx]} moonTime={moonTime} isZoomed={isZoomed} isSelected={selectedField?.id === planet.id} 
-                    onPlanetClick={onPlanetClick} onPauseChange={(paused) => {isHoveredRef.current = paused;}} skillsVersion={skillsVersion}
+                    onPlanetClick={onPlanetClick} onPauseChange={(paused) => {isHoveredRef.current = paused;}} skillsVersion={skillsVersion} 
+                    demoSkills={isDemo ? demoSkills.filter((sk) => sk.field_id === planet.id) : undefined} isDemo={isDemo}
                 />
                 ))}
             </div>

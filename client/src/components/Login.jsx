@@ -47,7 +47,7 @@ export const Login = ({ onAuthSuccess })=>{
     };
 
     return (
-    <div className="relative min-h-screen w-screen overflow-hidden bg-[#060913] flex items-center justify-center px-4 text-slate-100">
+    <div className="relative overflow-hidden flex items-center justify-center px-4 text-slate-100">
       {/* Subtle sun glow in the background */}
       <div
         className="pointer-events-none absolute h-96 w-96 rounded-full opacity-20 blur-3xl"

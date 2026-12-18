@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { getSkillStatus } from "../utils/dormancy.js";
 
-export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlanetClick, onPauseChange, skillsVersion, })=>{
+export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlanetClick, onPauseChange, skillsVersion, isDemo, demoSkills})=>{
 
     const [skills,setSkills]  = useState([]);
     useEffect(()=>{
+        if (isDemo) return;
         const getSkills = async()=>{
             try {
                 const response = await fetch(`http://localhost:4000/api/fields/${planet.id}/skills`);
@@ -15,7 +16,7 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
             }
         }
         getSkills();
-    },[planet.id, skillsVersion]);
+    },[planet.id, skillsVersion, isDemo]);
 
     const speed = 12 / (1 + idx * 0.45); // degrees per second 
     const degAngle = (35 + idx * 137.5 + time * speed) % 360;
@@ -28,8 +29,10 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
 
     // const radXMoons = 40 + idx*20;
     // const radYMoons = 20 + idx*7;
-    const radXMoons = Math.min(48 * skills.length, 190);
-    const radYMoons = Math.min(17 * skills.length, 76);
+    const visibleSkills = isDemo ? demoSkills : skills;
+
+    const radXMoons = Math.min(48 * visibleSkills.length, 190);
+    const radYMoons = Math.min(17 * visibleSkills.length, 76);
     const moonSpeed = 25;
 
     return (
@@ -67,8 +70,8 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
         >
           <div className="rounded-full transition-transform duration-200 group-hover:scale-125"
             style={{
-              width: `${Math.min(skills.length ? 20 + skills.length * 10 : 22, 70)}px`,
-              height: `${Math.min(skills.length ? 20 + skills.length * 10 : 22, 70)}px`,
+              width: `${Math.min(visibleSkills.length ? 20 + visibleSkills.length * 10 : 22, 70)}px`,
+              height: `${Math.min(visibleSkills.length ? 20 + visibleSkills.length * 10 : 22, 70)}px`,
               background: `radial-gradient(circle at 30% 30%, #ffffff66, ${color} 55%, #000000aa 100%)`,
               boxShadow: isSelected ? `0 0 32px ${color}aa` : `0 0 20px ${color}66`,
             }}
@@ -91,8 +94,8 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
         )}
 
         {/* Moons */}
-        {skills.map((moon, moonIdx) => {
-          const initialAngle = (360 / skills.length) * moonIdx;
+        {visibleSkills.map((moon, moonIdx) => {
+          const initialAngle = (360 / visibleSkills.length) * moonIdx;
           const degAngleMoon = initialAngle + moonSpeed * moonTime;
           const angleMoon = (Math.PI * degAngleMoon) / 180;
 

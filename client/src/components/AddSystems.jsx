@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { apiFetch } from "../utils/api.js";
 
-export const AddSystems = ({ onSystemCreated, onClose }) => {
+export const AddSystems = ({ onSystemCreated, onClose, isDemo = false, onDemoAddSystem }) => {
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
   const [error, setError] = useState("");
@@ -10,6 +10,13 @@ export const AddSystems = ({ onSystemCreated, onClose }) => {
     e.preventDefault();
     if (!name.trim()) {
       setError("Give your solar system a name.");
+      return;
+    }
+
+    if (isDemo) {
+      const res = onDemoAddSystem?.({ name: name.trim(), goal: goal.trim() || null });
+      if (!res?.ok) return setError(res?.error || "Could not create solar system.");
+      onClose?.();
       return;
     }
 
@@ -47,6 +54,7 @@ export const AddSystems = ({ onSystemCreated, onClose }) => {
       onClick={onClose}
       className="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
     >
+      
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[#090d1a]/92 backdrop-blur-2xl border border-white/[0.1] text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"

@@ -283,16 +283,19 @@ app.post("/api/auth/login", async(req,res)=>{
     }
 })
 
-app.get("/api/auth/me", requireAuth, async (req, res) => {
-  try {
-    const result = await pool.query("SELECT id, name, email, created_at FROM users WHERE id = $1", [req.userId]);
+app.get("/api/auth/me", async (req, res) => {
+  const token = req.cookies?.token;
+  if (!token) return res.json({ user: null });
 
-    if (result.rowCount === 0) {
-      return res.status(401).json({ error: "User no longer exists." });
-    }
-    res.json({ user: result.rows[0] });
-  } catch (error) {
-    res.status(500).json({ error: "Could not fetch user." });
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
+    const result = await pool.query("SELECT id, name, email, created_at FROM users WHERE id = $1", [payload.sub]);
+    res.json({ user: result.rows[0] || null });
+    
+  } catch {
+    res.json({ user: null });
   }
 });
 

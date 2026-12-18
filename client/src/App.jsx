@@ -9,7 +9,7 @@ import { AddSystems } from './components/AddSystems'
 import { Login } from './components/Login';
 import { apiFetch } from "./utils/api.js";
 
-
+import { DEMO_STORAGE_KEY, createInitialDemoData, loadDemoData, getDemoSuggestions, toSlug} from "./data/demoData.js";
 
 function App() {
   
@@ -23,6 +23,9 @@ function App() {
   const [loadingSystems, setLoadingSystems] = useState(true);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [demoData, setDemoData] = useState(loadDemoData);
+  const [demoSystemId, setDemoSystemId] = useState(() => loadDemoData().systems[0]?.id ?? null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
 
   useEffect(() => {
@@ -53,23 +56,144 @@ function App() {
       setFields([]);
       setSelectedField(null);
       setActiveSystemId(null);
+      setShowAddField(false); 
+      setShowAddSystem(false);
     }
   };
 
-  if (authLoading) {
-    return (
-      <div className="h-screen w-screen bg-[#060913] flex items-center justify-center text-xs uppercase tracking-[0.2em] text-slate-400">
-        Loading universe...
-      </div>
-    );
-  }
 
-  if (!user) {
-    return <Login onAuthSuccess={setUser} />
-  }
+
+  const isDemo = !user && !authLoading;
+  useEffect(() => {
+    try {
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(demoData));
+    } catch {
+      // Ignoring storage quota errors
+    }
+  }, [demoData]);
+
+  const visibleSystems = isDemo ? demoData.systems : systems;
+  const visibleSystemId = isDemo ? demoSystemId : activeSystemId;
+  const visibleSystem = visibleSystems.find((s) => s.id === visibleSystemId) || null;
+  const visibleFields = isDemo ? demoData.fields.filter((f) => f.system_id === visibleSystemId) : fields;
+  const selectedDemoSkills = isDemo && selectedField ? demoData.skills.filter((sk) => sk.field_id === selectedField.id) : [];
+
+  // Guest CRUD handlers (mirror your Express responses)
+  const makeId = (prefix) => typeof crypto !== "undefined" && crypto.randomUUID ? `${prefix}-${crypto.randomUUID()}` : `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  const addDemoSystem = ({ name, goal }) => {
+    const slug = toSlug(name);
+    if (demoData.systems.some((s) => s.slug === slug)) {
+      return { ok: false, error: "System already exists" };
+    }
+    const newSystem = {
+      id: makeId("demo-sys"),
+      name: name.trim(),
+      slug,
+      goal: goal.trim(),
+      created_at: new Date().toISOString(),
+    };
+    setDemoData((prev) => ({
+      ...prev,
+      systems: [...prev.systems, newSystem],
+    }));
+    setDemoSystemId(newSystem.id);
+    setSelectedField(null);
+    return { ok: true, data: newSystem };
+  };
+
+  const deleteDemoSystem = (systemId) => {
+    const removedFieldIds = new Set(
+      demoData.fields.filter((f) => f.system_id === systemId).map((f) => f.id)
+    );
+    const remainingSystems = demoData.systems.filter((s) => s.id !== systemId);
+
+    setDemoData((prev) => ({
+      systems: prev.systems.filter((s) => s.id !== systemId),
+      fields: prev.fields.filter((f) => f.system_id !== systemId),
+      skills: prev.skills.filter((sk) => !removedFieldIds.has(sk.field_id)),
+    }));
+
+    if (demoSystemId === systemId) setDemoSystemId(remainingSystems[0]?.id ?? null);
+    setSelectedField(null);
+  };
+
+  const addDemoField = ({ name, color }) => {
+    if (!visibleSystemId) return { ok: false, error: "Select a system first" };
+    const slug = toSlug(name);
+    const exists = demoData.fields.some((f) => f.system_id === visibleSystemId && f.slug === slug);
+
+    if (exists) {
+      return { ok: false, error: "That field already exists in this system" };
+    }
+    const newField = {
+      id: makeId("demo-field"),
+      system_id: visibleSystemId,
+      name: name.trim(),
+      slug,
+      color: color || "#38bdf8",
+      created_at: new Date().toISOString(),
+    };
+    setDemoData((prev) => ({ ...prev, fields: [...prev.fields, newField] }));
+    return { ok: true, data: newField };
+  };
+
+  const deleteDemoField = (fieldId) => {
+    setDemoData((prev) => ({
+      ...prev,
+      fields: prev.fields.filter((f) => f.id !== fieldId),
+      skills: prev.skills.filter((sk) => sk.field_id !== fieldId),
+    }));
+    if (selectedField?.id === fieldId) setSelectedField(null);
+  };
+
+  const addDemoSkill = (fieldId, name) => {
+    const slug = toSlug(name);
+    const exists = demoData.skills.some(
+      (sk) => sk.field_id === fieldId && sk.slug === slug
+    );
+    if (exists) {
+      return { ok: false, error: "Skill already exists" };
+    }
+    const newSkill = {
+      id: makeId("demo-sk"),
+      field_id: fieldId,
+      name: name.trim(),
+      slug,
+      practice_count: 0,
+      last_practiced_at: null,
+    };
+    setDemoData((prev) => ({ ...prev, skills: [...prev.skills, newSkill] }));
+    return { ok: true, data: newSkill };
+  };
+
+  const logDemoPractice = (skillId) => {
+    const practicedAt = new Date().toISOString();
+    setDemoData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((sk) =>
+        sk.id === skillId
+          ? {
+              ...sk,
+              last_practiced_at: practicedAt,
+              practice_count: (sk.practice_count || 0) + 1,
+            }
+          : sk
+      ),
+    }));
+  };
+
+  const resetDemo = () => {
+    const fresh = createInitialDemoData();
+    setDemoData(fresh);
+    setDemoSystemId(fresh.systems[0]?.id ?? null);
+    setSelectedField(null);
+  };
+
 
   const handleSelectSystem = (id)=>{
-    setActiveSystemId(id);
+    if (isDemo) setDemoSystemId(id);
+    else setActiveSystemId(id);
     setSelectedField(null);
     setShowAddField(false);
     setShowAddSystem(false);
@@ -80,6 +204,7 @@ function App() {
     setShowAddSystem(false);
   }
   const handleDeleteSystem = async (id)=>{
+    if (isDemo) return deleteDemoSystem(id);
     try {
       const response = await fetch(`http://localhost:4000/api/systems/${id}`, {method: "DELETE"});
       const data = await response.json();
@@ -99,11 +224,13 @@ function App() {
   const refreshSkills = () => setSkillsVersion((v) => v + 1);
 
   useEffect(()=>{
+    setLoadingSystems(false);
     if (!user) return;
     const loadPrevSystems = async ()=>{
       try {
         const res = await fetch("http://localhost:4000/api/systems");
         const data = await res.json();
+        if (!res.ok) return;
         setSystems(data);
 
         if (data.length > 0) setActiveSystemId(data[0].id);
@@ -120,7 +247,7 @@ function App() {
 
 
   useEffect(()=>{
-    if (!activeSystemId) {
+    if (!user || !activeSystemId) {
       setFields([]);
       return;
     }
@@ -128,13 +255,14 @@ function App() {
       try {
         const data = await fetch(`http://localhost:4000/api/systems/${activeSystemId}/fields`);
         const res = await data.json();
+        if (!res.ok) return;
         setFields(res)
       } catch (error) {
         console.log(error);
       }
     }
     loadFields();
-  },[activeSystemId]);
+  },[user, activeSystemId]);
 
   const handleAddField = (newField)=>{
     setFields([...fields,newField]);
@@ -158,10 +286,43 @@ function App() {
   const planetAccent = selectedField?.color || "#38bdf8";
   const activeSystem = systems.find((s) => s.id === activeSystemId) || null;
   
+  if (authLoading) {
+    return (
+      <div className="h-screen w-screen bg-[#060913] flex items-center justify-center text-xs uppercase tracking-[0.2em] text-slate-400">
+        Loading universe...
+      </div>
+    );
+  }
+
+  
   return (
     <>
-      {/* <Login onAuthSuccess={}></Login> */}
-      <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+      <div className="fixed top-4 right-4 z-30">
+        {user ? (
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+            <span>{user.name}</span>
+            <span className="text-white/20">|</span>
+            <button type="button" onClick={handleLogout} className="text-slate-400 hover:text-rose-300 transition-colors cursor-pointer">
+              Logout
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+            <span className="text-amber-300/90">Demo · saved locally</span>
+            <span className="text-white/20">|</span>
+            <button type="button" onClick={resetDemo} className="text-slate-400 hover:text-white transition-colors cursor-pointer">
+              Reset
+            </button>
+            <span className="text-white/20">|</span>
+            <button type="button" onClick={() => setShowAuthModal(true)} className="font-medium text-sky-400 hover:text-sky-300 transition-colors cursor-pointer">
+              Sign In
+            </button>
+          </div>
+        )}
+      </div>
+
+
+      {/* <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 backdrop-blur-md">
         <span>{user.name}</span>
         <span className="text-white/20">|</span>
         <button
@@ -171,22 +332,25 @@ function App() {
         >
           Logout
         </button>
-      </div>
-      <SystemSwitcher systems={systems} activeSystem={activeSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
+      </div> */}
+      <SystemSwitcher systems={visibleSystem} activeSystem={visibleSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
       <SolarSystem 
-        fields={fields} 
+        fields={visibleFields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
-        onSunClick={()=>{setSelectedField(null); setShowAddField(true);}}
+        onSunClick={()=>{setSelectedField(null); if (!visibleSystemId) setShowAddSystem(true); else setShowAddField(true);}}
         selectedField={selectedField}
         onBackgroundClick={() => setSelectedField(null)}
         skillsVersion={skillsVersion}
-        activeSystem={activeSystem}>
+        activeSystem={visibleSystem}
+        isDemo={isDemo}
+        demoSkills={isDemo ? demoData.skills : []}
+  >
+          
       </SolarSystem>
 
       {showAddSystem && (
         <AddSystems
-          onSystemCreated={handleCreatedSystem}
-          onClose={() => setShowAddSystem(false)}
+          onSystemCreated={handleCreatedSystem} onClose={() => setShowAddSystem(false)} isDemo={isDemo} onDemoAddSystem={addDemoSystem}
         />
       )}
       {
@@ -204,7 +368,7 @@ function App() {
               </button>
               <h2 className="text-lg font-semibold mb-4">Create New Field</h2>
 
-              <AddFields addField={handleAddField} systemId={activeSystemId}/>
+              <AddFields addField={handleAddField} systemId={visibleSystemId} isDemo={isDemo} onDemoAddField={addDemoField} onClose={() => setShowAddField(false)}/>
             </div>
           </div>
         )
@@ -260,7 +424,10 @@ function App() {
 
         {/* Scrollable Body */}
         <div className="relative flex-1 min-h-0 overflow-y-auto px-6 py-5">
-          <HandleSkills fieldId={selectedField.id} accent={planetAccent} onSkillsChange={refreshSkills}/>
+          <HandleSkills fieldId={selectedField.id} accent={planetAccent} onSkillsChange={refreshSkills} 
+            isDemo={isDemo} demoSkills={selectedDemoSkills} demoSuggestions={isDemo ? getDemoSuggestions(selectedField.slug, selectedDemoSkills) : []}
+            onDemoAddSkill={(skillName) => addDemoSkill(selectedField.id, skillName)}
+            onDemoLogPractice={logDemoPractice}/>
         </div>
 
         
@@ -273,6 +440,36 @@ function App() {
           </button>
         </div>
       </aside>
+    )}
+
+    {showAuthModal && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+        onClick={() => setShowAuthModal(false)}
+      >
+        <div
+          className="relative w-full max-w-md"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => setShowAuthModal(false)}
+            aria-label="Close sign in"
+            className="absolute top-4 right-4 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-white/[0.06] text-slate-400 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+          >
+            ✕
+          </button>
+          <Login
+            onAuthSuccess={(loggedInUser) => {
+              setUser(loggedInUser);
+              setShowAuthModal(false);
+              setSelectedField(null);
+              setShowAddField(false);
+              setShowAddSystem(false);
+            }}
+          />
+        </div>
+      </div>
     )}
     </>
   )
