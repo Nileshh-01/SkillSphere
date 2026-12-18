@@ -6,7 +6,7 @@ import { HandleSkills } from './components/HandleSkills';
 import { SolarSystem } from './components/SolarSystem';
 import { SystemSwitcher } from './components/SystemSwitcher';
 import { AddSystems } from './components/AddSystems'
-
+import { Login } from './components/Login';
 
 
 
@@ -112,11 +112,14 @@ function App() {
   
   return (
     <>
+      <Login></Login>
       <SystemSwitcher systems={systems} activeSystem={activeSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
       <SolarSystem 
         fields={fields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 
         onSunClick={()=>{setSelectedField(null); setShowAddField(true);}}
+        selectedField={selectedField}
+        onBackgroundClick={() => setSelectedField(null)}
         skillsVersion={skillsVersion}
         activeSystem={activeSystem}>
       </SolarSystem>

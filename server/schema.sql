@@ -1,3 +1,15 @@
+CREATE TABLE users IF NOT EXISTS(
+    id UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    email TEXT UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE systems ADD COLUMN user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE systems DROP CONSTRAINT IF EXISTS systems_slug_key;
+ALTER TABLE systems ADD CONSTRAINT systems_user_slug_unique UNIQUE (user_id, slug);
+
 CREATE TABLE IF NOT EXISTS systems(
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,

@@ -1,5 +1,9 @@
 import express from "express";
 import "dotenv/config"
+import bcrypt from "bcrypt"
+import { jwt } from "jsonwebtoken";
+import cookieParser from "cookie-parser";
+import { requireAuth } from "./middlewares/auth.js"
 import cors from "cors"
 import { pool } from "./db.js";
 import { suggestNextSkills } from "./ai.js";
@@ -7,6 +11,7 @@ import { suggestNextSkills } from "./ai.js";
 
 const app = express();
 app.use(express.json())
+app.use(cookieParser());
 
 pool.query("SELECT NOW()")
   .then((res) => console.log("Postgres connected:", res.rows[0].now))
@@ -187,6 +192,8 @@ app.post("/api/fields/:fieldId/suggestions", async(req,res)=>{
         res.status(500).json({error: error.message})
     }
 })
+
+
 
 
 app.listen(process.env.PORT)
