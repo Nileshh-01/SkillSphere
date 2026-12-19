@@ -19,16 +19,16 @@ export const Login = ({ onAuthSuccess })=>{
         setLoading(true);
 
         try {
-            const path = isSignup? "/api/signup" : "/api/login";
+            const path = isSignup? "/api/auth/signup" : "/api/auth/login";
             const payload = isSignup ? { name: name.trim(), email: email.trim(), password } : { email: email.trim(), password };
 
-            const response = await apiFetchfetch(path,{
-                headers: "POST",
-                body: JSON.stringify(credentials)
-            })
+            const response = await apiFetch(path, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
             const data = await response.json();
             
-            if(response.ok){
+            if(!response.ok){
                 setError(data.error || "Authentication failed.");
                 return;
             }

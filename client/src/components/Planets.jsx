@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { getSkillStatus } from "../utils/dormancy.js";
+import { apiFetch } from "../utils/api.js";
 
 export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlanetClick, onPauseChange, skillsVersion, isDemo, demoSkills})=>{
 
@@ -8,9 +9,9 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
         if (isDemo) return;
         const getSkills = async()=>{
             try {
-                const response = await fetch(`http://localhost:4000/api/fields/${planet.id}/skills`);
+                const response = await apiFetch(`/api/fields/${planet.id}/skills`);;
                 const data = await response.json();
-                setSkills(data);
+                setSkills(Array.isArray(data) ? data : []);
             } catch (error) {
                 console.log(error);
             }
@@ -18,9 +19,10 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
         getSkills();
     },[planet.id, skillsVersion, isDemo]);
 
-    const speed = 12 / (1 + idx * 0.45); // degrees per second 
-    const degAngle = (35 + idx * 137.5 + time * speed) % 360;
-    const angle = (Math.PI * degAngle) / 180;
+
+    // const speed = 12 / (1 + idx * 0.45); // degrees per second 
+    // const degAngle = (35 + idx * 137.5 + time * speed) % 360;
+    // const angle = (Math.PI * degAngle) / 180;
 
 
     const { radX, radY, x, y, depthScale, zIndex } = orbit;
@@ -29,7 +31,7 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
 
     // const radXMoons = 40 + idx*20;
     // const radYMoons = 20 + idx*7;
-    const visibleSkills = isDemo ? demoSkills : skills;
+    const visibleSkills = isDemo ? (demoSkills ?? []) : skills;
 
     const radXMoons = Math.min(48 * visibleSkills.length, 190);
     const radYMoons = Math.min(17 * visibleSkills.length, 76);

@@ -1,5 +1,5 @@
 import { apiFetch } from "../utils/api.js";
-
+import { useState } from "react";
 export const AddSystems = ({ onSystemCreated, onClose, isDemo = false, onDemoAddSystem }) => {
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
@@ -24,9 +24,8 @@ export const AddSystems = ({ onSystemCreated, onClose, isDemo = false, onDemoAdd
     setError("");
 
     try {
-      const response = await fetch("http://localhost:4000/api/systems", {
+      const response = await apiFetch("/api/systems", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
           goal: goal.trim() || null,

@@ -53,7 +53,7 @@ app.post("/api/systems",  requireAuth, async (req,res)=>{
     
         const slug = name.trim().toLowerCase().replace(/\s+/g,"-");
 
-        const result = await pool.query("INSERT INTO systems (name,slug,goal) VALUES ($1,$2,$3,$4) RETURNING *",[name,slug,goal,req.userId]);
+        const result = await pool.query("INSERT INTO systems (name,slug,goal,user_id) VALUES ($1,$2,$3,$4) RETURNING *",[name,slug,goal,req.userId]);
         res.status(201).json(result.rows[0]);
     } catch (error) {
         if (error.code === "23505") return res.status(409).json({error: "System already exists"});
@@ -127,7 +127,7 @@ app.get("/api/fields/:fieldId/skills", requireAuth, async(req,res)=>{
             LEFT JOIN activities a ON a.skill_id = sk.id
             WHERE sk.field_id = $1 AND sys.user_id = $2
             GROUP BY sk.id
-            ORDER BY sk.id ASC`,[fieldId]);
+            ORDER BY sk.id ASC`,[fieldId,req.userId]);
         res.json(result.rows)
     } catch (error) {
         console.error(error);
@@ -293,7 +293,7 @@ app.get("/api/auth/me", async (req, res) => {
     });
     const result = await pool.query("SELECT id, name, email, created_at FROM users WHERE id = $1", [payload.sub]);
     res.json({ user: result.rows[0] || null });
-    
+
   } catch {
     res.json({ user: null });
   }

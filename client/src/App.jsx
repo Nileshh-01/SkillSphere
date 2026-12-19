@@ -228,7 +228,7 @@ function App() {
     if (!user) return;
     const loadPrevSystems = async ()=>{
       try {
-        const res = await fetch("http://localhost:4000/api/systems");
+        const res = await apiFetch("/api/systems");
         const data = await res.json();
         if (!res.ok) return;
         setSystems(data);
@@ -253,10 +253,10 @@ function App() {
     }
     const loadFields = async ()=>{
       try {
-        const data = await fetch(`http://localhost:4000/api/systems/${activeSystemId}/fields`);
-        const res = await data.json();
-        if (!res.ok) return;
-        setFields(res)
+        const response = await apiFetch(`/api/systems/${activeSystemId}/fields`);
+        const data = await response.json();
+        if (!response.ok) return;
+        setFields(data)
       } catch (error) {
         console.log(error);
       }
@@ -270,6 +270,7 @@ function App() {
   }
 
   const handleDeletefield = async (id)=>{
+    if (isDemo) return deleteDemoField(id);
     try {
       const result = await fetch(`http://localhost:4000/api/fields/${id}`,{method: "DELETE"});
       if(!result.ok) {
@@ -333,7 +334,7 @@ function App() {
           Logout
         </button>
       </div> */}
-      <SystemSwitcher systems={visibleSystem} activeSystem={visibleSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
+      <SystemSwitcher systems={visibleSystems} activeSystem={visibleSystem} onSelectSystem={handleSelectSystem} onDeleteSystem={handleDeleteSystem} onOpenCreateModal={() => setShowAddSystem(true)}></SystemSwitcher>
       <SolarSystem 
         fields={visibleFields} 
         onPlanetClick={(planet)=>{setShowAddField(false);setSelectedField(planet);}} 

@@ -21,17 +21,16 @@ export const AddFields = ({ addField, systemId, isDemo = false, onDemoAddField, 
         }
 
         try {
-            const result = await fetch(`http://localhost:4000/api/systems/${systemId}/fields`,{
+            const result = await apiFetch(`/api/systems/${systemId}/fields`, {
                 method: "POST",
-                headers: {"Content-Type" : "application/json"},
-                body: JSON.stringify({name, color})
-            });
+                body: JSON.stringify({ name: name.trim(), color }),
+                });
             const data = await result.json();
             if(result.ok){
                 addField(data)
                 setName("")
             }else{
-                console.log("error creating the planet")
+                console.log("error creating the planet",result.status, data)
             }
         } catch (error) {
             console.log("Error sending request to backend",error)
