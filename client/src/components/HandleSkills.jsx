@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { DORMANCY_DAYS, getSkillStatus } from "../utils/dormancy.js";
+import { apiFetch } from "../utils/api.js";
 
 export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDemo, demoSkills, demoSuggestions, onDemoAddSkill, onDemoLogPractice }) => {
   const [skills, setSkills] = useState([]);
@@ -20,7 +21,7 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDe
 
     const fetchSkills = async () => {
       try {
-        const response = await fetch(`http://localhost:4000/api/fields/${fieldId}/skills`);
+        const response = await apiFetch(`/api/fields/${fieldId}/skills`);
         if (!response.ok) return;
         const data = await response.json();
         setSkills(data);
@@ -49,11 +50,10 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDe
     }
 
     try {
-      const response = await fetch(
-        `http://localhost:4000/api/fields/${fieldId}/skills`,
+      const response = await apiFetch(
+        `/api/fields/${fieldId}/skills`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: name.trim() }),
         }
       );
@@ -79,11 +79,10 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDe
     }
     setLoggingId(skillId);
     try {
-      const response = await fetch(
-        `http://localhost:4000/api/skills/${skillId}/activities`,
+      const response = await apiFetch(
+        `/api/skills/${skillId}/activities`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({}),
         }
       );
@@ -126,9 +125,8 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDe
 
     try {
       console.log("fetching...")
-      const response = await fetch(`http://localhost:4000/api/fields/${fieldId}/suggestions`,
+      const response = await apiFetch(`/api/fields/${fieldId}/suggestions`,
         {method: "POST",
-          headers: {"Content-Type": "applications/json"},
           body: JSON.stringify({})
         });
       const data = await response.json();
@@ -156,10 +154,9 @@ export const HandleSkills = ({ fieldId, accent = "#38bdf8", onSkillsChange, isDe
     setAddingSuggestion(suggestion.name);
     try {
       const response = await fetch(
-        `http://localhost:4000/api/fields/${fieldId}/skills`,
+        `/api/fields/${fieldId}/skills`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: suggestion.name }),
         }
       );

@@ -206,7 +206,7 @@ function App() {
   const handleDeleteSystem = async (id)=>{
     if (isDemo) return deleteDemoSystem(id);
     try {
-      const response = await fetch(`http://localhost:4000/api/systems/${id}`, {method: "DELETE"});
+      const response = await apiFetch(`/api/systems/${id}`, {method: "DELETE"});
       const data = await response.json();
       if(response.ok){
         const remainingSystems = systems.filter((system)=> system.id!=id);
@@ -272,7 +272,7 @@ function App() {
   const handleDeletefield = async (id)=>{
     if (isDemo) return deleteDemoField(id);
     try {
-      const result = await fetch(`http://localhost:4000/api/fields/${id}`,{method: "DELETE"});
+      const result = await apiFetch(`/api/fields/${id}`,{method: "DELETE"});
       if(!result.ok) {
         console.log("Couldn't delete field")
       }else{
