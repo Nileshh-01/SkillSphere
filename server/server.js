@@ -316,4 +316,10 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ message: "Logged out" });
 });
 
-app.listen(process.env.PORT)
+if (!process.env.VERCEL) {
+  app.listen(process.env.PORT || 4000, () => {
+    console.log(`Server running on port ${process.env.PORT || 4000}`);
+  });
+}
+
+export default app;
