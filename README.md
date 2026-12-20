@@ -2,6 +2,8 @@
 
 A skill tracking web app that shows your learning as a solar system. Each domain is a system, each field is a planet, and each skill is a moon orbiting it. Skills you haven't practiced in a while go dormant, and an AI feature suggests what to learn next.
 
+<img width="1412" height="767" alt="Screenshot 2026-12-20 at 4 58 37 PM" src="https://github.com/user-attachments/assets/bb4aa3d1-8876-479c-93d8-092a5af5ab24" />
+
 **Live:** https://skillsphere-ochre.vercel.app
 
 
