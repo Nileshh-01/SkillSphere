@@ -14,7 +14,7 @@ const MODELS = [
     extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } },
   },
   {
-    id: "gemini-2.5-flash-lite",
+    id: "gemini-3.5-flash-lite",
     extraConfig: { thinkingConfig: { thinkingBudget: 0 } },
   },
 ];

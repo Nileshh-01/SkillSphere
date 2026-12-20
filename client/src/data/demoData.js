@@ -9,9 +9,9 @@ export const createInitialDemoData = () => ({
   systems: [
     {
       id: "demo-sys-web",
-      name: "Full-Stack Web",
-      slug: "full-stack-web",
-      goal: "Build and ship production full-stack apps",
+      name: "Web dev",
+      slug: "web-dev",
+      goal: "Build full stack apps",
       created_at: daysAgo(45),
     },
   ],

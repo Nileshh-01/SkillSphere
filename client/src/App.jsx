@@ -90,7 +90,7 @@ function App() {
       id: makeId("demo-sys"),
       name: name.trim(),
       slug,
-      goal: goal.trim(),
+      goal: goal?.trim() || null,
       created_at: new Date().toISOString(),
     };
     setDemoData((prev) => ({
@@ -351,7 +351,7 @@ function App() {
 
       {showAddSystem && (
         <AddSystems
-          onSystemCreated={handleCreatedSystem} onClose={() => setShowAddSystem(false)} isDemo={isDemo} onDemoAddSystem={addDemoSystem}
+          onSystemCreated={handleCreatedSystem} onClose={() => setShowAddSystem(false)} isDemo={isDemo} onDemoAddSystem={addDemoSystem} visibleFields={visibleFields}
         />
       )}
       {

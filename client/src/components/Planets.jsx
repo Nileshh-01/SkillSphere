@@ -84,7 +84,7 @@ export const Planets = ({ planet, orbit, moonTime, isZoomed, isSelected, onPlane
         </button>
 
         {/* Moon orbit ring */}
-        {skills.length > 0 && (
+        {visibleSkills.length > 0 && (
           <div className={`absolute rounded-[50%] border pointer-events-none transition-colors duration-500 ${
               isSelected ? "border-white/25" : "border-white/15"
             }`}
